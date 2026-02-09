@@ -1,21 +1,22 @@
-﻿namespace BusinessLogicLayer;
+﻿using BusinessLogicLayer.Exceptions;
+
+namespace BusinessLogicLayer;
 
 class Program
 {
     static void Main(string[] args)
     {
-        string name, email, password;
+        string username, password;
         
-        name = "Jaspher";
-        email = "name@mail.com";
+        username = "";
         password = "1234";
 
         try
         {
             List<IUserManagement> userManager = new List<IUserManagement>
             {
-                new Registration(name, email, password),
-                new Login(email, password)
+                new Registration(username, password),
+                new Login(username, password)
             };
             
             if(userManager[0].ManageData())
@@ -23,9 +24,9 @@ class Program
             else
                 Console.WriteLine("Registration Failed!");
             
-        } catch (ArgumentException ae) 
+        } catch (RegistrationException ex) 
         {
-            Console.WriteLine("Ein Fehler ist aufgetreten: " + ae.Message);
+            Console.WriteLine("Ein Fehler ist aufgetreten: "  + ex.Message);
         }
     }
 }

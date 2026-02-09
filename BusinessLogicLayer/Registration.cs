@@ -1,19 +1,20 @@
+using BusinessLogicLayer.Exceptions;
+
 namespace BusinessLogicLayer;
 
 public class Registration : IUserManagement
 {
-    private string _name, _email, _password;
+    private string _username, _password;
 
-    public Registration(string name, string email, string password)
+    public Registration(string name, string password)
     {
         // Validierung schon im Kontruktor vorgenommen - Prüfe nach "NULL" und White spaces
-        if (string.IsNullOrWhiteSpace(name)|| string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(password))
         {
-            throw new ArgumentNullException("Felder müssen ausgefüllt werden!");
+            throw new RegistrationException("Benutzername und Passwort sind leer!");
         } else
         {
-            _name = name;
-            _email = email;
+            _username = name;
             _password = password;
             Console.WriteLine("Data received.");
         }
@@ -22,7 +23,7 @@ public class Registration : IUserManagement
     //incomplete
     public bool ManageData()
     {
-        Console.WriteLine($"Sending: {_email} - {_name} - {_password} to Data base!");
+        Console.WriteLine($"Sending: {_username} - {_password} to Data base!");
         return true;
     }
 }
