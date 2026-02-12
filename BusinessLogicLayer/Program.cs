@@ -8,7 +8,7 @@ class Program
     {
         string username, password;
         
-        username = "";
+        username = "Jaspher";
         password = "1234";
 
         try
@@ -19,14 +19,14 @@ class Program
                 new Login(username, password)
             };
             
-            if(userManager[0].ManageData())
-                Console.WriteLine("Registration Success!");
-            else
-                Console.WriteLine("Registration Failed!");
+            
             
         } catch (RegistrationException ex) 
         {
             Console.WriteLine("Ein Fehler ist aufgetreten: "  + ex.Message);
+        } catch(LoginException ex)
+        {
+            Console.WriteLine("Ein Fehler ist aufgetreten: "+ ex.Message);
         }
     }
 }
