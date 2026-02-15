@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace BusinessLogicLayer;
 
 public class MediaEntry : IMediaEntry

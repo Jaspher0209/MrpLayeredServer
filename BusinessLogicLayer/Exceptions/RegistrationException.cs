@@ -1,3 +1,5 @@
+using System;
+
 namespace BusinessLogicLayer.Exceptions;
 
 public class RegistrationException : Exception

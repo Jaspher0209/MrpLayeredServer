@@ -1,9 +1,15 @@
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.Runtime.Serialization;
+using DataAccessLayer;
+
 namespace BusinessLogicLayer;
 
 public class Login : IUserManagement
 {
     private string _username, _password;
     IValidateData _dataValidator = new LoginValidator();
+    IUserRepository  _userRepository = new UserRepository();
 
     public Login(string username, string password)
     {
@@ -15,7 +21,7 @@ public class Login : IUserManagement
         }
         else
         {
-            throw new Exception("Username or password is empty");
+            throw new ValidationException("Username or password is empty");
         }
     }
 
@@ -23,6 +29,7 @@ public class Login : IUserManagement
     public bool ManageData()
     {
         //Logics
+        Console.WriteLine($"Data received: {_username} - {_password}");
         return true;
     }
 }

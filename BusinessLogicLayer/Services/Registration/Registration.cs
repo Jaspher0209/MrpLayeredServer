@@ -1,4 +1,6 @@
+using System;
 using BusinessLogicLayer.Exceptions;
+using DataAccessLayer;
 
 namespace BusinessLogicLayer;
 
@@ -6,6 +8,7 @@ public class Registration : IUserManagement
 {
     private string _username, _password;
     IValidateData _dataValidator = new RegistrationValidator();
+    IUserRepository  _userRepository = new UserRepository();
 
     public Registration(string username, string password)
     {
@@ -16,7 +19,7 @@ public class Registration : IUserManagement
             _password = password;
         } else
         {
-            throw new RegistrationException("Benutzername und Passwort sind leer!");
+            throw new ValidationException("Benutzername und Passwort sind leer oder ungueltig!");
         }
     }
 
@@ -24,6 +27,11 @@ public class Registration : IUserManagement
     public bool ManageData()
     {
         //Logics
+        Console.WriteLine($"Data received: {_username} - {_password}");
+        if (_userRepository.insertUser(_username, _password) is false)
+        {
+            throw new RegistrationException("Fehler in der Registrierung");
+        }
         return true;
     }
 }
