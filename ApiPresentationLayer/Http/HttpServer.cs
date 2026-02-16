@@ -1,15 +1,18 @@
 using System.Net;
 using ApiPresentationLayer.Http.HttpModels;
+using HttpStatusCode = ApiPresentationLayer.Http.HttpModels.HttpStatusCode;
 
 namespace ApiPresentationLayer.Http;
 
-public class HttpServer
+internal class HttpServer
 {
+    private readonly IEnumerable<IHttpEndpoints> _endpoints;
     private readonly HttpListener _listener;
     private bool _isRunning;
     
-    public HttpServer(string prefix)
+    public HttpServer(string prefix, IEnumerable<IHttpEndpoints> endpoint)
     {
+        _endpoints = endpoint;
         _listener = new HttpListener();
         _listener.Prefixes.Add(prefix);
         
@@ -35,21 +38,34 @@ public class HttpServer
         _listener.Stop();
     }
 
-    public void HandleRequest(HttpListenerContext context)
+    private void HandleRequest(HttpListenerContext context)
     {
         HttpResponse response;
 
         try
         {
             var request = context.Request.ToHttpRequest();
+            var endpoint = _endpoints.FirstOrDefault(endpoint => endpoint.CanHandle(request));
+            
+            if (endpoint == null)
+            { 
+                throw new InvalidDataException("No endpoint found for the request");
+            }
+            else
+            {
+                //assign response variable from Handle() of given endpoint
+                response = endpoint.Handle(request);
+            }
         }
-        catch (Exception e)
+        catch (InvalidDataException)
         {
-            Console.WriteLine(e);
+            response = new HttpResponse
+            {
+                StatusCode = HttpStatusCode.BadRequest
+            };
         }
         
-        
-
+        HttpListenerExtension.HandleResponse(response, context);
+        Stop();
     }
-
 }

@@ -1,6 +1,6 @@
-namespace BusinessLogicLayer;
+namespace BusinessLogicLayer.Interfaces;
 
-public interface IMediaEntry
+internal interface IMediaEntry
 {
-    bool entryMedia();
+    bool EntryMedia();
 }

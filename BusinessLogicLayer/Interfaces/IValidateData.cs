@@ -1,8 +1,8 @@
-namespace BusinessLogicLayer;
+namespace BusinessLogicLayer.Interfaces;
 
 public interface IValidateData
 {
     //Validate incoming data for Login and Registration
-    bool UsernameIsOkay(string username);
-    bool PasswordIsOkay(string password);
+    bool UsernameIsNotOkay(string username);
+    bool PasswordIsNotOkay(string password);
 }

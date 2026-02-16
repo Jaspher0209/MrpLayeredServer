@@ -1,6 +1,5 @@
-namespace BusinessLogicLayer;
+namespace BusinessLogicLayer.Interfaces;
 
 public interface IUserManagement
 {
-    bool ManageData();
 }

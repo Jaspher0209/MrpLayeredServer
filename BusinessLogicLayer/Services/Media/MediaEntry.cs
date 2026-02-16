@@ -1,7 +1,7 @@
-using System;
-using System.Collections.Generic;
+using BusinessLogicLayer;
+using BusinessLogicLayer.Interfaces;
 
-namespace BusinessLogicLayer;
+namespace BusinessLogicLayer.Services.Media;
 
 public class MediaEntry : IMediaEntry
 {
@@ -22,7 +22,7 @@ public class MediaEntry : IMediaEntry
     }
 
     //incomplete
-    public bool entryMedia()
+    public bool EntryMedia()
     {
         Console.WriteLine($"Media Entry successfull");
         return true;

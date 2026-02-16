@@ -1,22 +1,24 @@
-namespace BusinessLogicLayer;
+using BusinessLogicLayer.Interfaces;
+
+namespace BusinessLogicLayer.Services.Registration;
 
 public class RegistrationValidator : IValidateData
 {
-    public bool UsernameIsOkay(string username)
+    public bool UsernameIsNotOkay(string username)
     {
         if (string.IsNullOrEmpty(username))
         {
-            return false;
+            return true;
         }
-        return true;
+        return false;
     }
 
-    public bool PasswordIsOkay(string password)
+    public bool PasswordIsNotOkay(string password)
     {
         if (string.IsNullOrEmpty(password))
         {
-            return false;
+            return true;
         }
-        return true;
+        return false;
     }
 }
