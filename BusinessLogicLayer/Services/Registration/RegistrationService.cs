@@ -26,7 +26,14 @@ public class RegistrationService : IRegistrationService
             throw new ValidationException("Username or password are empty or invalid!");
         }
         
+        // DEBUG
         Console.WriteLine($"Data received: {credentials.username} - {credentials.password}");
+
+        // Validates if username exists
+        if (_userRepository.GetByUsername(credentials.username) != null)
+        {
+            throw new ValidationException("Username already exists!");
+        }
         
         // Attempt to insert new User (DataBaseLayer is not finished)
         if (!_userRepository.InsertUser(credentials.username, credentials.password))

@@ -1,32 +1,96 @@
 using Models;
+using Npgsql;
 
 namespace DataAccessLayer;
 
 public class UserRepository : IUserRepository
 {
     // Placeholder for fetching Data from Database
-    private List<Credentials> _dummyRepo =
-    [
-        new Credentials("Jaspher", "password"),
-        new Credentials("Tom", "password"),
-        new Credentials("Harald", "password"),
-        new Credentials("Muhammad", "password")
-    ];
+    private readonly IDBConnect _dbConn;
 
+    public UserRepository(IDBConnect dbConn)
+    {
+        _dbConn = dbConn;
+    }
+    
+    // Fetch entire list of users
+    public List<Credentials> GetAll()
+    {
+        using var conn = _dbConn.Connect();
+        
+        var sql = "SELECT * FROM users";
+        using var cmd = new NpgsqlCommand(sql, conn);
+        using var reader = cmd.ExecuteReader();
+        
+        var result = new List<Credentials>();
+
+        while (reader.Read())
+        {
+            var credentials = new Credentials
+            {
+                username = reader.GetString(1),
+                password = reader.GetString(2),
+            };
+
+            result.Add(credentials);
+        }
+        return result;
+    }
+
+    // Fetch single user by username
+    public Credentials? GetByUsername(string username)
+    {
+        //var nameDoesNotExist = GetAll().SingleOrDefault(c => c.username == credentials.username);
+        //return nameDoesNotExist;
+        
+        using var conn = _dbConn.Connect();
+
+        var sql = "SELECT username, password_hash FROM users WHERE username = @username";
+
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("username", username);
+
+        using var reader = cmd.ExecuteReader();
+
+        if (!reader.Read())
+            return null;
+
+        return new Credentials
+        {
+            username = reader.GetString(0),
+            password = reader.GetString(1)
+        };
+    }
+    
+    // Login Database Logic - INCOMPLETE
+    public bool GetUserByUserNameAndPassword(string username, string password)
+    {
+        throw new NotImplementedException();
+        //return _dummyRepo.Any(user => user.username == username && user.password == password);
+    }
+
+    // Add credentials in database table 'users' (Registration)
     public bool InsertUser(string username, string password)
     {
-        //here comes the logic for inserting a new user
-        Console.WriteLine($"User: {username} and Password: {password} inserted...");
-        if (false)
+        try
+        {
+            using var conn = _dbConn.Connect();
+            
+            var sql = "INSERT INTO users (username, password_hash) VALUES (@username, @password)";
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("username", username);
+            cmd.Parameters.AddWithValue("password", password);
+            cmd.ExecuteNonQuery();
+        }
+        catch (NpgsqlException)
         {
             return false;
         }
-
+        
         return true;
     }
 
-    public bool GetUserByUserNameAndPassword(string username, string password)
-    {
-        return _dummyRepo.Any(user => user.username == username && user.password == password);
-    }
+    
+
+    
 }

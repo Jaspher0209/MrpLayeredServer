@@ -13,6 +13,7 @@ internal static class Program
     static void Main(string[] args)
     {
         string prefix = "http://localhost:8080/";
+        string connectionString = "Host=localhost;Port=5432;Username=myuser;Password=mypassword;Database=mydatabase";
         
         // Business dependencies
         IValidateData registrationValidator = new RegistrationValidator();
@@ -20,7 +21,8 @@ internal static class Program
         ITokenGenerator tokenGenerator = new TokenGenerator();
         
         // Data dependencies
-        IUserRepository repository = new UserRepository();
+        IDBConnect dbConnection = new DBConnect(connectionString);
+        IUserRepository repository = new UserRepository(dbConnection);
         
         // Registration service
         IRegistrationService registrationService = new RegistrationService(registrationValidator, repository);
