@@ -37,6 +37,11 @@ public class UserRepository : IUserRepository
         return result;
     }
 
+    public UserProfile GetById(int id)
+    {
+        throw new NotImplementedException();
+    }
+
     // Fetch single user by username
     public Credentials? GetByUsername(string username)
     {
@@ -65,9 +70,22 @@ public class UserRepository : IUserRepository
     // Login Database Logic - INCOMPLETE
     public bool GetUserByUserNameAndPassword(Credentials credentials)
     {
-        var nameDoesNotExist = GetAll().Any(user => user.username == credentials.username && user.password == credentials.password);
+        //var nameDoesNotExist = GetAll().Any(
+        //    user => user.username == credentials.username && user.password == credentials.password);
+        //return nameDoesNotExist;
         
-        return nameDoesNotExist;
+        using var conn = _dbConn.Connect();
+
+        var sql = "SELECT 1 FROM users WHERE username = @username AND password_hash = @password";
+
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("username", credentials.username);
+        cmd.Parameters.AddWithValue("password", credentials.password);
+
+        using var reader = cmd.ExecuteReader();
+
+        // true if dataset exist
+        return reader.Read(); 
     }
 
     // Add credentials in database table 'users' (Registration)
