@@ -8,5 +8,5 @@ public interface IUserRepository
     List<Credentials> GetAll();
     Credentials? GetByUsername(string username);
     bool InsertUser(string username, string password);
-    bool GetUserByUserNameAndPassword(string username, string password);
+    bool GetUserByUserNameAndPassword(Credentials credentials);
 }

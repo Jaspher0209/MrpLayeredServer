@@ -25,9 +25,6 @@ public class RegistrationService : IRegistrationService
         {
             throw new ValidationException("Username or password are empty or invalid!");
         }
-        
-        // DEBUG
-        Console.WriteLine($"Data received: {credentials.username} - {credentials.password}");
 
         // Validates if username exists
         if (_userRepository.GetByUsername(credentials.username) != null)

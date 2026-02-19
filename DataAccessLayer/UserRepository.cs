@@ -63,10 +63,11 @@ public class UserRepository : IUserRepository
     }
     
     // Login Database Logic - INCOMPLETE
-    public bool GetUserByUserNameAndPassword(string username, string password)
+    public bool GetUserByUserNameAndPassword(Credentials credentials)
     {
-        throw new NotImplementedException();
-        //return _dummyRepo.Any(user => user.username == username && user.password == password);
+        var nameDoesNotExist = GetAll().Any(user => user.username == credentials.username && user.password == credentials.password);
+        
+        return nameDoesNotExist;
     }
 
     // Add credentials in database table 'users' (Registration)

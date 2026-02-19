@@ -1,5 +1,4 @@
-using System.ComponentModel.DataAnnotations;
-using BusinessLogicLayer;
+using BusinessLogicLayer.Exceptions;
 using BusinessLogicLayer.Interfaces;
 using DataAccessLayer;
 using Models;
@@ -25,13 +24,11 @@ public class LoginService : ILoginService
     {
         // Validate data
         if (_dataValidator.UsernameIsNotOkay(credentials.username) || _dataValidator.PasswordIsNotOkay(credentials.password))
-        {
             throw new ValidationException("Username or password are empty or invalid!");
-        }
 
-        // Data matching with database 
-        if (_userRepository.GetUserByUserNameAndPassword(credentials.username, credentials.password) is false)
-            return null;
+        // Credentials should match with Database
+        if (_userRepository.GetUserByUserNameAndPassword(credentials) is false)
+            throw new LoginException("Username or password is invalid!");
 
         // Generate Token
         return _tokenGenerator.GenerateToken();
