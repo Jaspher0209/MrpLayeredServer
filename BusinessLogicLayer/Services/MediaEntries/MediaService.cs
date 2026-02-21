@@ -17,14 +17,14 @@ public class MediaService : IMediaService
     // CREATE media
     public void NewMedia(Media media)
     {
-        if(_mediaRepository.Create(media) is false)
+        if(!_mediaRepository.Create(media))
             throw new MediaException("Failed to create media!");
     }
     
     // READ media - INCOMPLETE
-    public Media? GetMedia(int id)
+    public Media GetSingleMedia(int id)
     {
-        throw new NotImplementedException();
+        return _mediaRepository.GetMediaById(id) ?? throw new MediaException("Media not found!");
     }
 
     // EDIT media - INCOMPLETE

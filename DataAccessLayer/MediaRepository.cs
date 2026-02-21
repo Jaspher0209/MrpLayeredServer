@@ -6,17 +6,7 @@ namespace DataAccessLayer;
 public class MediaRepository : IMediaRepository
 {
     private readonly IDBConnect _dbConnection;
-
-    public MediaRepository(IDBConnect dbConnection)
-    {
-        _dbConnection  = dbConnection;
-    }
     
-    public Media GetMediaById(int id)
-    {
-        throw new NotImplementedException();
-    }
-
     public bool Create(Media media)
     {
         using var conn = _dbConnection.Connect();
@@ -43,6 +33,38 @@ public class MediaRepository : IMediaRepository
         }
         
         return true;
+    }
+
+    public MediaRepository(IDBConnect dbConnection)
+    {
+        _dbConnection  = dbConnection;
+    }
+    
+    public Media? GetMediaById(int id)
+    {
+        using var conn = _dbConnection.Connect();
+        var sql = "SELECT * FROM media WHERE id = @id";
+
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("id", id);
+
+        using var reader = cmd.ExecuteReader();
+
+        if (reader.Read())
+        {
+            return new Media(
+                reader.GetString(reader.GetOrdinal("title")),
+                reader.GetString(reader.GetOrdinal("description")),
+                reader.GetString(reader.GetOrdinal("media_type")),
+                reader.GetInt32(reader.GetOrdinal("release_year")),
+                reader.GetFieldValue<string[]>(
+                    reader.GetOrdinal("genres")
+                ).ToList(),
+                reader.GetInt32(reader.GetOrdinal("age_restriction"))
+            );
+        }
+
+        return null;
     }
 
     public bool Update(Media media)

@@ -7,6 +7,6 @@ public interface IMediaService
     void NewMedia(Media media);
     bool EditMedia(Media media);
     bool DeleteMedia(Media media);
-    Media? GetMedia(int id);
+    Media GetSingleMedia(int id);
 
 }
