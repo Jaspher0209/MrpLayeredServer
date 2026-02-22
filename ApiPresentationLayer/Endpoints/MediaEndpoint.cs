@@ -16,37 +16,75 @@ internal class MediaEndpoint : IHttpEndpoints
         _mediaService = mediaService;
     }
     
+    // AI HILFE
     public bool CanHandle(HttpRequest request)
     {
         var path = request.Path;
-        
-        int lastSlash = path.LastIndexOf('/');
-        string idString = path.Substring(lastSlash + 1);
-        int id = int.Parse(idString);
-        
-        //bei can handle kann ich alles abschneiden was nach /media kommt und nach media überprüfen
-        //bei Handle() soll ich dann die genaue gewünschte service abfragen (Funktionen)
-        var canHandle = request switch
+
+        // Collection: /api/media
+        if (path == "/api/media")
         {
-            { Method: HttpMethod.Post, Path: "/api/media" } => true,
-           //{ Method: HttpMethod.Get, Path: $"/api/media/{id}" } => true,
-            _ => false
-        };
-        return canHandle;
+            if (request.Method == HttpMethod.Get || request.Method == HttpMethod.Post)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        // Einzelnes Element: /api/media/{id}
+        if (path.StartsWith("/api/media/"))
+        {
+            string idPart = path.Substring("/api/media/".Length);
+
+            if (int.TryParse(idPart, out _))
+            {
+                if (request.Method == HttpMethod.Get || request.Method == HttpMethod.Put ||  request.Method == HttpMethod.Delete)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public HttpResponse Handle(HttpRequest request)
     {
-        var response = request switch
-        {
-            //call method and pass request
-            { Method: HttpMethod.Post, Path: "/api/media" } => CreateMedia(request),
-            //{ Method: HttpMethod.Get, Path: "/api/media/ID" } => CreateMedia(request),
-            _ => throw new InvalidDataException()
-        };
-        return response;
-    }
+        var path = request.Path;
 
+        //Collection: /api/media
+        if (path == "/api/media")
+        {
+            
+            if (request.Method == HttpMethod.Get)
+                return GetAllMedia();
+            
+            
+            if (request.Method == HttpMethod.Post)
+                return CreateMedia(request);
+        }
+
+        //Einzelnes Element: /api/media/{id}
+        if (path.StartsWith("/api/media/"))
+        {
+            string idPart = path.Substring("/api/media/".Length);
+
+            if (int.TryParse(idPart, out int id))
+            {
+                if (request.Method == HttpMethod.Get)
+                    return GetMediaById(id);
+
+                if (request.Method == HttpMethod.Put)
+                    return UpdateMedia(id, request);
+
+                if (request.Method == HttpMethod.Delete)
+                    return DeleteMedia(id);
+            }
+        }
+
+        throw new InvalidDataException("Route not supported.");
+    }
+    
+    
     private HttpResponse CreateMedia(HttpRequest request)
     {
         // Reject request if no payload was provided
@@ -61,7 +99,6 @@ internal class MediaEndpoint : IHttpEndpoints
             if (media == null)
                 throw new JsonException("Invalid JSON Body");
             
-            
             // Simple insertion into DB
             _mediaService.NewMedia(media);
             
@@ -93,54 +130,108 @@ internal class MediaEndpoint : IHttpEndpoints
             };
         }
     }
-    
-    /*
-    private HttpResponse GetSingleMedia(HttpRequest request)
+
+    // Fetch Media by ID
+    private HttpResponse GetMediaById(int id)
     {
+        // Media Business Logic
+        try
+        {
+            var media = _mediaService.GetSingleMedia(id);
+            
+            var json = JsonSerializer.Serialize(media);
+            
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Ok,
+                Body = json
+            };
+        } catch (MediaException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.NotFound,
+                Body = ex.Message
+            };
+        }
+    }
+
+    private HttpResponse GetAllMedia()
+    {
+        try
+        {
+            var mediaList = _mediaService.GetAllMedias();
+
+            if (mediaList == null || mediaList.Count == 0)
+                throw new MediaException("Media list is empty");
+
+            var json = JsonSerializer.Serialize(mediaList);
+
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Ok,
+                Body = json
+            };
+        }
+        catch (MediaException)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.BadRequest,
+                Body = "Media list is empty..."
+            };
+        }
+    }
+
+    private HttpResponse DeleteMedia(int id)
+    {
+        var deleted = _mediaService.DeleteMedia(id);
+
+        if (!deleted)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.NotFound,
+                Body = "Media not found"
+            };
+        }
+
+        return new HttpResponse
+        {
+            StatusCode = HttpStatusCode.Ok,
+            Body = "Media deleted successfully"
+        };
+    }
+
+
+    private HttpResponse UpdateMedia(int id, HttpRequest request)
+    {
+        
         // Reject request if no payload was provided
         if (request.Body == null)
             throw new ArgumentNullException(nameof(request));
         
-        // Delegate registration to business layer - business logic
-        try
-        {
-            // Convert incoming JSON payload into domain model
-            var media = JsonSerializer.Deserialize<Media>(request.Body);
-            if (media == null)
-                throw new JsonException("Invalid JSON Body");
-            
-            
-            // Simple insertion into DB
-            _mediaService.NewMedia(media);
-            
-            return new HttpResponse
-            {
-                StatusCode = HttpStatusCode.Created,
-                Body = $"New Media added!"
-            };
-        } catch (ArgumentNullException)
+        
+        // Convert incoming JSON payload into domain model
+        var media = JsonSerializer.Deserialize<Media>(request.Body);
+        if (media == null)
+            throw new JsonException("Invalid JSON Body");
+        
+        var updated = _mediaService.EditMedia(media, id);
+
+        if (!updated)
         {
             return new HttpResponse
             {
-                StatusCode = HttpStatusCode.BadRequest,
-                Body = "Request Body is empty..."
-            };
-        } catch (JsonException)
-        {
-            return new HttpResponse
-            {
-                StatusCode = HttpStatusCode.BadRequest,
-                Body = "The input does not contain any JSON tokens."
-            };
-        } catch (MediaException ex)
-        {
-            return new HttpResponse
-            {
-                StatusCode = HttpStatusCode.BadRequest,
-                Body = ex.Message
+                StatusCode = HttpStatusCode.NotFound,
+                Body = "Media not found"
             };
         }
+
+        return new HttpResponse
+        {
+            StatusCode = HttpStatusCode.Ok,
+            Body = "Media updated successfully"
+        };
     }
-    
-    */
 }

@@ -57,9 +57,7 @@ public class MediaRepository : IMediaRepository
                 reader.GetString(reader.GetOrdinal("description")),
                 reader.GetString(reader.GetOrdinal("media_type")),
                 reader.GetInt32(reader.GetOrdinal("release_year")),
-                reader.GetFieldValue<string[]>(
-                    reader.GetOrdinal("genres")
-                ).ToList(),
+                reader.GetFieldValue<string[]>(reader.GetOrdinal("genres")).ToList(),
                 reader.GetInt32(reader.GetOrdinal("age_restriction"))
             );
         }
@@ -67,13 +65,74 @@ public class MediaRepository : IMediaRepository
         return null;
     }
 
-    public bool Update(Media media)
+    public List<Media>? GetAllMedias()
     {
-        throw new NotImplementedException();
+        var list = new List<Media>();
+        
+        using var conn = _dbConnection.Connect();
+        var sql = "SELECT * FROM media";
+        using var cmd = new NpgsqlCommand(sql, conn);
+        using var reader = cmd.ExecuteReader();
+        
+        while (reader.Read())
+        {
+            var media = new Media(
+                reader.GetString(reader.GetOrdinal("title")),
+                reader.GetString(reader.GetOrdinal("description")),
+                reader.GetString(reader.GetOrdinal("media_type")),
+                reader.GetInt32(reader.GetOrdinal("release_year")),
+                reader.GetFieldValue<string[]>(reader.GetOrdinal("genres")).ToList(),
+                reader.GetInt32(reader.GetOrdinal("age_restriction"))
+            );
+
+            list.Add(media);
+        }
+
+        return list;
     }
 
-    public bool Delete(Media media)
+    public bool Update(Media media, int id)
     {
-        throw new NotImplementedException();
+        using var conn = _dbConnection.Connect();
+
+        var sql = @"
+        UPDATE media
+        SET title = @title,
+            description = @description,
+            media_type = @mediaType,
+            release_year = @releaseYear,
+            genres = @genres,
+            age_restriction = @ageRestriction
+        WHERE id = @id;
+    ";
+
+        using var cmd = new NpgsqlCommand(sql, conn);
+
+        cmd.Parameters.AddWithValue("title", media.title);
+        cmd.Parameters.AddWithValue("description", media.description);
+        cmd.Parameters.AddWithValue("mediaType", media.mediaType);
+        cmd.Parameters.AddWithValue("releaseYear", media.releaseYear);
+        cmd.Parameters.AddWithValue("genres", media.genres.ToArray());
+        cmd.Parameters.AddWithValue("ageRestriction", media.ageRestriction);
+        cmd.Parameters.AddWithValue("id", id);
+
+        var affectedRows = cmd.ExecuteNonQuery();
+
+        return affectedRows > 0;
+    }
+    
+
+    public bool Delete(int id)
+    {
+        using var conn = _dbConnection.Connect();
+
+        var sql = "DELETE FROM media WHERE id = @id";
+
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("id", id);
+
+        var affectedRows = cmd.ExecuteNonQuery();
+
+        return affectedRows > 0;
     }
 }

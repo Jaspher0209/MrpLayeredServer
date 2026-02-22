@@ -21,21 +21,29 @@ public class MediaService : IMediaService
             throw new MediaException("Failed to create media!");
     }
     
-    // READ media - INCOMPLETE
+    // READ single media 
     public Media GetSingleMedia(int id)
     {
         return _mediaRepository.GetMediaById(id) ?? throw new MediaException("Media not found!");
     }
 
-    // EDIT media - INCOMPLETE
-    public bool EditMedia(Media media)
+    public List<Media>? GetAllMedias()
     {
-        throw new NotImplementedException();
+        return _mediaRepository.GetAllMedias();
+    }
+
+    // EDIT media - INCOMPLETE
+    public bool EditMedia(Media media, int id)
+    {
+        return _mediaRepository.Update(media, id);
     }
 
     // DELETE media - INCOMPLETE
-    public bool DeleteMedia(Media media)
+    public bool DeleteMedia(int id)
     {
-        throw new NotImplementedException();
+        if (_mediaRepository.Delete(id) is false)
+            throw new MediaException("Media was not found!");
+        
+        return true;
     }
 }

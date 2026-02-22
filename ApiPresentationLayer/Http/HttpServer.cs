@@ -32,12 +32,14 @@ internal class HttpServer
         }
     }
     
-    public void Stop()
+    // Stop Server
+    private void Stop()
     {
         _isRunning = false;
         _listener.Stop();
     }
 
+    // Handle incoming request
     private void HandleRequest(HttpListenerContext context)
     {
         HttpResponse response;

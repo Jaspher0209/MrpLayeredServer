@@ -5,8 +5,9 @@ namespace BusinessLogicLayer.Interfaces;
 public interface IMediaService
 {
     void NewMedia(Media media);
-    bool EditMedia(Media media);
-    bool DeleteMedia(Media media);
+    bool EditMedia(Media media, int id);
+    bool DeleteMedia(int id);
     Media GetSingleMedia(int id);
+    List<Media>? GetAllMedias();
 
 }

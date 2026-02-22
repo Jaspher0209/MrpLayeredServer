@@ -6,7 +6,8 @@ public interface IMediaRepository
 {
     bool Create(Media media);
     Media? GetMediaById(int id);
-    bool Update(Media media);
-    bool Delete(Media media);
+    List<Media>? GetAllMedias();
+    bool Update(Media media, int id);
+    bool Delete(int id);
     
 }
