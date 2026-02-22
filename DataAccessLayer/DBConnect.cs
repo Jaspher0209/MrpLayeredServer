@@ -2,15 +2,16 @@ using Npgsql;
 
 namespace DataAccessLayer;
 
-public class DBConnect : IDBConnect
+public class DbConnect : IDBConnect
 {
     private string _connectionString;
 
-    public DBConnect(string connString)
+    public DbConnect(string connString)
     {
         _connectionString = connString;
     }
     
+    // Connection to PostgreSQL - Database
     public NpgsqlConnection Connect()
     {
         var conn = new NpgsqlConnection(_connectionString);

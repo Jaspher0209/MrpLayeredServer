@@ -7,12 +7,17 @@ public class MediaRepository : IMediaRepository
 {
     private readonly IDBConnect _dbConnection;
     
+    public MediaRepository(IDBConnect dbConnection)
+    {
+        _dbConnection  = dbConnection;
+    }
+    
+    // CREATE media - statement
     public bool Create(Media media)
     {
         using var conn = _dbConnection.Connect();
         var sql = $"INSERT INTO media (title, description, media_type, release_year, genres, age_restriction) " +
                   $"VALUES (@title, @description, @media_type, @release_year, @genres, @age_restriction)";
-
         try
         {
             using var cmd = new NpgsqlCommand(sql, conn);
@@ -31,15 +36,10 @@ public class MediaRepository : IMediaRepository
             Console.WriteLine("Etwas ist passiert");
             return false;
         }
-        
         return true;
     }
-
-    public MediaRepository(IDBConnect dbConnection)
-    {
-        _dbConnection  = dbConnection;
-    }
     
+    // READ single media by id - statement
     public Media? GetMediaById(int id)
     {
         using var conn = _dbConnection.Connect();
@@ -61,10 +61,10 @@ public class MediaRepository : IMediaRepository
                 reader.GetInt32(reader.GetOrdinal("age_restriction"))
             );
         }
-
         return null;
     }
 
+    // READ entire list of media - statement
     public List<Media>? GetAllMedias()
     {
         var list = new List<Media>();
@@ -87,24 +87,22 @@ public class MediaRepository : IMediaRepository
 
             list.Add(media);
         }
-
         return list;
     }
 
+    // UPDATE single media - statement
     public bool Update(Media media, int id)
     {
         using var conn = _dbConnection.Connect();
 
-        var sql = @"
-        UPDATE media
-        SET title = @title,
-            description = @description,
-            media_type = @mediaType,
-            release_year = @releaseYear,
-            genres = @genres,
-            age_restriction = @ageRestriction
-        WHERE id = @id;
-    ";
+        var sql = @" UPDATE media SET 
+                        title = @title,
+                        description = @description,
+                        media_type = @mediaType,
+                        release_year = @releaseYear,
+                        genres = @genres,
+                        age_restriction = @ageRestriction
+                      WHERE id = @id;";
 
         using var cmd = new NpgsqlCommand(sql, conn);
 
@@ -121,7 +119,6 @@ public class MediaRepository : IMediaRepository
         return affectedRows > 0;
     }
     
-
     public bool Delete(int id)
     {
         using var conn = _dbConnection.Connect();

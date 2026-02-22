@@ -27,18 +27,19 @@ public class MediaService : IMediaService
         return _mediaRepository.GetMediaById(id) ?? throw new MediaException("Media not found!");
     }
 
+    // READ entire list of media 
     public List<Media>? GetAllMedias()
     {
         return _mediaRepository.GetAllMedias();
     }
 
-    // EDIT media - INCOMPLETE
+    // EDIT media
     public bool EditMedia(Media media, int id)
     {
         return _mediaRepository.Update(media, id);
     }
 
-    // DELETE media - INCOMPLETE
+    // DELETE media
     public bool DeleteMedia(int id)
     {
         if (_mediaRepository.Delete(id) is false)

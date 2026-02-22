@@ -18,7 +18,7 @@ internal static class Program
         string connectionString = "Host=localhost;Port=5432;Username=myuser;Password=mypassword;Database=mydatabase";
         
         // Data dependencies
-        IDBConnect dbConnection = new DBConnect(connectionString);
+        IDBConnect dbConnection = new DbConnect(connectionString);
         IUserRepository repository = new UserRepository(dbConnection);
         IMediaRepository mediaRepository = new MediaRepository(dbConnection);
         

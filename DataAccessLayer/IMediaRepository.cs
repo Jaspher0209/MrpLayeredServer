@@ -9,5 +9,4 @@ public interface IMediaRepository
     List<Media>? GetAllMedias();
     bool Update(Media media, int id);
     bool Delete(int id);
-    
 }

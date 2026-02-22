@@ -9,5 +9,4 @@ public interface IMediaService
     bool DeleteMedia(int id);
     Media GetSingleMedia(int id);
     List<Media>? GetAllMedias();
-
 }

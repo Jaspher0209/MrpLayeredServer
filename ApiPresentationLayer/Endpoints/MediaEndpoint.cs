@@ -16,7 +16,7 @@ internal class MediaEndpoint : IHttpEndpoints
         _mediaService = mediaService;
     }
     
-    // AI HILFE
+    // Determines whether this endpoint is responsible for the incoming request
     public bool CanHandle(HttpRequest request)
     {
         var path = request.Path;
@@ -31,7 +31,7 @@ internal class MediaEndpoint : IHttpEndpoints
             return false;
         }
 
-        // Einzelnes Element: /api/media/{id}
+        // Single media: /api/media/{id}
         if (path.StartsWith("/api/media/"))
         {
             string idPart = path.Substring("/api/media/".Length);
@@ -47,6 +47,7 @@ internal class MediaEndpoint : IHttpEndpoints
         return false;
     }
 
+    // Routes the request to the appropriate handler logic
     public HttpResponse Handle(HttpRequest request)
     {
         var path = request.Path;
@@ -54,16 +55,14 @@ internal class MediaEndpoint : IHttpEndpoints
         //Collection: /api/media
         if (path == "/api/media")
         {
-            
             if (request.Method == HttpMethod.Get)
                 return GetAllMedia();
-            
             
             if (request.Method == HttpMethod.Post)
                 return CreateMedia(request);
         }
 
-        //Einzelnes Element: /api/media/{id}
+        //Single media: /api/media/{id}
         if (path.StartsWith("/api/media/"))
         {
             string idPart = path.Substring("/api/media/".Length);
@@ -80,11 +79,10 @@ internal class MediaEndpoint : IHttpEndpoints
                     return DeleteMedia(id);
             }
         }
-
         throw new InvalidDataException("Route not supported.");
     }
     
-    
+    //Attempt to entry new media
     private HttpResponse CreateMedia(HttpRequest request)
     {
         // Reject request if no payload was provided
@@ -134,7 +132,6 @@ internal class MediaEndpoint : IHttpEndpoints
     // Fetch Media by ID
     private HttpResponse GetMediaById(int id)
     {
-        // Media Business Logic
         try
         {
             var media = _mediaService.GetSingleMedia(id);
@@ -156,6 +153,7 @@ internal class MediaEndpoint : IHttpEndpoints
         }
     }
 
+    // Fetch entire list of medis
     private HttpResponse GetAllMedia()
     {
         try
@@ -183,6 +181,7 @@ internal class MediaEndpoint : IHttpEndpoints
         }
     }
 
+    // Delete media by id
     private HttpResponse DeleteMedia(int id)
     {
         var deleted = _mediaService.DeleteMedia(id);
@@ -203,7 +202,7 @@ internal class MediaEndpoint : IHttpEndpoints
         };
     }
 
-
+    // Edit media by id
     private HttpResponse UpdateMedia(int id, HttpRequest request)
     {
         
