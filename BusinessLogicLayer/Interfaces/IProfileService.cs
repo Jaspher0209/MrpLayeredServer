@@ -1,6 +1,10 @@
+using Models;
+
 namespace BusinessLogicLayer.Interfaces;
 
 public interface IProfileService
 {
-    void ViewProfile(int id);
+    UserProfile? ViewProfile(int id);
+    bool EditProfile(UserProfile userProfile, int id);
+    UserProfile ViewRatingHistory(int id);
 }

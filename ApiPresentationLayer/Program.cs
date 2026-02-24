@@ -21,6 +21,7 @@ internal static class Program
         IDBConnect dbConnection = new DbConnect(connectionString);
         IUserRepository repository = new UserRepository(dbConnection);
         IMediaRepository mediaRepository = new MediaRepository(dbConnection);
+        IProfileRepository profileRepository = new ProfileRepository(dbConnection);
         
         // Business dependencies
         IValidateData registrationValidator = new RegistrationValidator();
@@ -36,7 +37,8 @@ internal static class Program
         IHttpEndpoints loginEndpoint = new LoginEndpoint(loginService);
         
         // Profile service
-        //IProfileService profileService = new ProfileService(repository);
+        IProfileService profileService = new ProfileService(profileRepository);
+        IHttpEndpoints profileEndpoint = new ProfileEndpoint(profileService);
         
         //Media service
         IMediaService mediaService = new MediaService(mediaRepository);
@@ -46,7 +48,8 @@ internal static class Program
         List<IHttpEndpoints> endPointsList = [
             registrationEndpoint,
             loginEndpoint,
-            mediaEndpoint
+            mediaEndpoint,
+            profileEndpoint
         ];
         
         // HTTP Server

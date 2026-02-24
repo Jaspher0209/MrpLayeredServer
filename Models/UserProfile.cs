@@ -2,18 +2,19 @@ namespace Models;
 
 public class UserProfile
 {
-    public string Username { get; set; }
-    public string Name{ get; set; }
-    public string Surname{ get; set; }
-    public string Email { get; set; }
+    public string username { get; set; }
+    public string? email { get; set; }
+    public string? favoriteGenre { get; set; }
+    public int? givenRatings { get; set; }
+    public float? averageRating { get; set; }
     
     
-    public UserProfile(string username, string name, string surname, string email)
+    public UserProfile(string username, string? email, string? favoriteGenre, int? givenRatings, float? averageRating)
     {
-        Username = username;
-        Name = name;
-        Surname = surname;
-        Email = email;
+        this.username = username;
+        this.email = email;
+        this.favoriteGenre = favoriteGenre;
+        this.givenRatings = givenRatings;
+        this.averageRating = averageRating;
     }
-
 }

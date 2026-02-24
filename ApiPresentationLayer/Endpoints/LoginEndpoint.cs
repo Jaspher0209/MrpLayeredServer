@@ -61,7 +61,7 @@ namespace ApiPresentationLayer.Endpoints
                 
                 return new HttpResponse
                 {
-                    StatusCode = HttpStatusCode.Created,
+                    StatusCode = HttpStatusCode.Ok,
                     Body = $"{credentials.username} {token}" //<---- hier kommt der token hinein
                 };
             }
@@ -83,14 +83,14 @@ namespace ApiPresentationLayer.Endpoints
             {
                 return new HttpResponse
                 {
-                    StatusCode = HttpStatusCode.BadRequest,
+                    StatusCode = HttpStatusCode.Unauthorized,
                     Body =  ex.Message
                 };
             } catch (LoginException ex)
             {
                 return new HttpResponse
                 {
-                    StatusCode = HttpStatusCode.BadRequest,
+                    StatusCode = HttpStatusCode.Unauthorized,
                     Body =  ex.Message
                 };
             }

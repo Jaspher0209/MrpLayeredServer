@@ -1,26 +1,36 @@
+using BusinessLogicLayer.Exceptions;
 using BusinessLogicLayer.Interfaces;
 using DataAccessLayer;
+using Models;
 
 namespace BusinessLogicLayer.Services.Profile;
 
 public class ProfileService : IProfileService
 {
+    private readonly IProfileRepository _profileRepository;
 
-    // 1. Authenticate through Token
-    // 2. Get a repository
-    // 3. Fetch data from DB
-    // 4. View profile
-    // 5. Edit profile
-
-    private readonly IUserRepository _userRepository;
-
-    public ProfileService(IUserRepository userRepository)
+    public ProfileService(IProfileRepository profileRepository)
     {
-        _userRepository = userRepository;
+        _profileRepository = profileRepository;
     }
 
-    public void ViewProfile(int id)
+    // View a Profile
+    public UserProfile? ViewProfile(int id)
     {
-        _userRepository.GetById(id);
+        return _profileRepository.GetUserProfile(id);
+    }
+
+    // Edit profile
+    public bool EditProfile(UserProfile userProfile, int id)
+    {
+        if(!_profileRepository.UpdateProfile(userProfile, id))
+            throw new ProfileUpdateException("Profile Not Found");
+        
+        return true;
+    }
+
+    public UserProfile ViewRatingHistory(int id)
+    {
+        throw new NotImplementedException();
     }
 }
