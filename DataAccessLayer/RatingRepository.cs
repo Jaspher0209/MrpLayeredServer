@@ -1,4 +1,3 @@
-using System.Data;
 using Models;
 using Npgsql;
 
@@ -13,7 +12,8 @@ public class RatingRepository : IRatingRepository
         _dbConnection = dbConnection;
     }
     
-    public bool AddRating(Rating rating, int mediaID)
+    // Insert rating on media_id with user_id
+    public bool AddRating(Rating rating, int mediaId)
     {
         //Übergebe hier media id
         using var conn = _dbConnection.Connect();
@@ -25,18 +25,83 @@ public class RatingRepository : IRatingRepository
 
             cmd.Parameters.AddWithValue("stars", rating.stars);
             cmd.Parameters.AddWithValue("comment", rating.comment);
-            cmd.Parameters.AddWithValue("user_id", 1);
-            cmd.Parameters.AddWithValue("media_id", mediaID);
+            cmd.Parameters.AddWithValue("user_id", 2);
+            cmd.Parameters.AddWithValue("media_id", mediaId);
 
             cmd.ExecuteNonQuery();
         }
-        // throws exception if something wrong happened or media_id doesn't exist --> would be send in path anyways
-        // "user_id is saved in system anyways"
-        catch (NpgsqlException ex)
+        // throws exception if something wrong happened or media_id doesn't exist --> would be send in path anyway
+        // "user_id is saved in system anyway"
+        catch (NpgsqlException)
         {
             return false;
         }
-        
         return true;
+    }
+
+    // Like rating
+    public bool LikeRating(int id)
+    {
+        using var conn = _dbConnection.Connect();
+        string sql = @"UPDATE ratings
+                        SET likes = likes + 1
+                        WHERE id = @id";
+        try
+        {
+            using var cmd = new NpgsqlCommand(sql, conn);
+            
+            cmd.Parameters.AddWithValue("id", id);
+            cmd.ExecuteNonQuery();
+        } catch (NpgsqlException ex)
+        {
+            Console.WriteLine(ex.Message);
+            return false;
+        }
+        return true;
+    }
+
+    // Delete rating
+    public bool DeleteRating(int id)
+    {
+        using var conn = _dbConnection.Connect();
+        string sql = "DELETE from ratings WHERE id  = @id";
+
+        try
+        {
+            using var cmd  = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("id", id);
+            cmd.ExecuteNonQuery();
+        }
+        catch (NpgsqlException)
+        {
+            return false;
+        }
+        return true;
+    }
+
+    // Update rating
+    public bool UpdateRating(int id, Rating rating)
+    {
+        using var conn = _dbConnection.Connect();
+        string sql = @"UPDATE ratings SET
+                            stars = @stars,
+                            comment = @comment
+                          WHERE id = @id";
+
+        try
+        {
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("id", id);
+            cmd.Parameters.AddWithValue("stars", rating.stars);
+            cmd.Parameters.AddWithValue("comment", rating.comment);
+
+            var affectRows = cmd.ExecuteNonQuery();
+
+            return affectRows > 0;
+        }
+        catch (NpgsqlException)
+        {
+            return false;
+        }
     }
 }
