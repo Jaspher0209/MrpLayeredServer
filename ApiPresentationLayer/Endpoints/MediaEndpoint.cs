@@ -35,7 +35,7 @@ internal class MediaEndpoint : IHttpEndpoints
         if (path.StartsWith("/api/media/"))
         {
             string idPart = path.Substring("/api/media/".Length);
-
+            
             if (int.TryParse(idPart, out _))
             {
                 if (request.Method == HttpMethod.Get || request.Method == HttpMethod.Put ||  request.Method == HttpMethod.Delete)
@@ -65,6 +65,7 @@ internal class MediaEndpoint : IHttpEndpoints
         //Single media: /api/media/{id}
         if (path.StartsWith("/api/media/"))
         {
+            
             string idPart = path.Substring("/api/media/".Length);
 
             if (int.TryParse(idPart, out int id))

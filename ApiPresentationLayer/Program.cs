@@ -5,6 +5,7 @@ using BusinessLogicLayer.Interfaces;
 using BusinessLogicLayer.Services.Login;
 using BusinessLogicLayer.Services.MediaEntries;
 using BusinessLogicLayer.Services.Profile;
+using BusinessLogicLayer.Services.RatingServices;
 using BusinessLogicLayer.Services.Registration;
 using DataAccessLayer;
 
@@ -22,6 +23,7 @@ internal static class Program
         IUserRepository repository = new UserRepository(dbConnection);
         IMediaRepository mediaRepository = new MediaRepository(dbConnection);
         IProfileRepository profileRepository = new ProfileRepository(dbConnection);
+        IRatingRepository ratingRepository = new RatingRepository(dbConnection);
         
         // Business dependencies
         IValidateData registrationValidator = new RegistrationValidator();
@@ -40,16 +42,21 @@ internal static class Program
         IProfileService profileService = new ProfileService(profileRepository);
         IHttpEndpoints profileEndpoint = new ProfileEndpoint(profileService);
         
-        //Media service
+        // Media service
         IMediaService mediaService = new MediaService(mediaRepository);
         IHttpEndpoints mediaEndpoint = new MediaEndpoint(mediaService);
+        
+        // Rating service
+        IRatingService ratingService = new RatingService(ratingRepository);
+        IHttpEndpoints ratingEndpoint = new RatingEndpoint(ratingService);
         
         // List Endpoints
         List<IHttpEndpoints> endPointsList = [
             registrationEndpoint,
             loginEndpoint,
             mediaEndpoint,
-            profileEndpoint
+            profileEndpoint,
+            ratingEndpoint
         ];
         
         // HTTP Server
