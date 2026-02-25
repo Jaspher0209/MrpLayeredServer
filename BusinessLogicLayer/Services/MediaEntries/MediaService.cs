@@ -10,13 +10,15 @@ public class MediaService : IMediaService
     private readonly IMediaRepository _mediaRepository;
     private readonly ICalculateAverageMediaRating _averageMediaRatingCalculator;
     private readonly IMediaSearcher _mediaSearcher;
+    private readonly IMediaFilter _mediaFilter;
 
     public MediaService(IMediaRepository mediaRepository, ICalculateAverageMediaRating averageMediaRatingCalculator,
-                                IMediaSearcher mediaSearcher)
+                                IMediaSearcher mediaSearcher,  IMediaFilter mediaFilter)
     {
         _mediaRepository = mediaRepository;
         _averageMediaRatingCalculator = averageMediaRatingCalculator;
         _mediaSearcher = mediaSearcher;
+        _mediaFilter = mediaFilter;
     }
 
     // CREATE media
@@ -65,5 +67,10 @@ public class MediaService : IMediaService
     public List<Media>? GetMediasByTitle(string title)
     {
         return _mediaSearcher.SearchMediaByTitle(title);
+    }
+
+    public List<Media>? FilterMediaBy(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating)
+    {
+        return _mediaFilter.FilterMediaBy(genre, mediaType, releaseYear, ageRestriction, rating);
     }
 }

@@ -107,7 +107,7 @@ public class MediaRepository : IMediaRepository
     }
 
     // READ entire list of media - statement
-    public List<Media>? GetAllMedias()
+    public List<Media> GetAllMedias()
     {
         var list = new List<Media>();
         
@@ -191,7 +191,7 @@ public class MediaRepository : IMediaRepository
             cmd.ExecuteNonQuery();
 
         }
-        catch (NpgsqlException ex)
+        catch (NpgsqlException)
         {
             return false;
         }
@@ -199,7 +199,7 @@ public class MediaRepository : IMediaRepository
     }
 
     // Search media by title
-    public List<Media>? GetMediaByTitle(string title)
+    public List<Media> GetMediaByTitle(string title)
     {
         using var conn = _dbConnection.Connect();
 
@@ -235,9 +235,67 @@ public class MediaRepository : IMediaRepository
         return list;
     }
     
-    public List<Media> FilterMedia()
+    public List<Media> FilterMedia(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating)
     {
-        throw new NotImplementedException();
+        using var conn = _dbConnection.Connect();
+
+        var sql = "SELECT * FROM media WHERE 1=1";
+        using var cmd = new NpgsqlCommand();
+        cmd.Connection = conn;
+
+        // Ist noch case-sensitive!
+        if (!string.IsNullOrEmpty(genre))
+        {
+            sql += " AND @genre = ANY(genres)";
+            cmd.Parameters.AddWithValue("genre", genre);
+        }
+
+        if (!string.IsNullOrEmpty(mediaType))
+        {
+            sql += " AND media_type = @mediaType";
+            cmd.Parameters.AddWithValue("mediaType", mediaType);
+        }
+
+        if (releaseYear.HasValue)
+        {
+            sql += " AND release_year = @releaseYear";
+            cmd.Parameters.AddWithValue("releaseYear", releaseYear.Value);
+        }
+
+        //funktioniert nicht ganz
+        if (ageRestriction.HasValue)
+        {
+            sql += " AND age_restriction <= @ageRestriction";
+            cmd.Parameters.AddWithValue("ageRestriction", ageRestriction.Value);
+        }
+
+        //funktioniert nicht ganz
+        if (rating.HasValue)
+        {
+            sql += " AND average_rating = @rating";
+            cmd.Parameters.AddWithValue("rating", rating.Value);
+        }
+
+        cmd.CommandText = sql;
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<Media>();
+
+        while (reader.Read())
+        {
+            var media = new Media(
+                reader.GetString(reader.GetOrdinal("title")),
+                reader.GetString(reader.GetOrdinal("description")),
+                reader.GetString(reader.GetOrdinal("media_type")),
+                reader.GetInt32(reader.GetOrdinal("release_year")),
+                reader.GetFieldValue<string[]>(reader.GetOrdinal("genres")).ToList(),
+                reader.GetInt32(reader.GetOrdinal("age_restriction"))
+            );
+
+            list.Add(media);
+        }
+
+        return list;
     }
 
 

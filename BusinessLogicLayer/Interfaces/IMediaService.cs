@@ -11,4 +11,5 @@ public interface IMediaService
     List<Media>? GetAllMedias();
     void UpdateAverageMediaRating(int mediaId);
     List<Media>? GetMediasByTitle(string title);
+    List<Media>? FilterMediaBy(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating);
 }

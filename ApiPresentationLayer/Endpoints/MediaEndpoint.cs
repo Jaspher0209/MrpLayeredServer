@@ -5,6 +5,7 @@ using BusinessLogicLayer.Exceptions;
 using BusinessLogicLayer.Interfaces;
 using Models;
 using HttpMethod = ApiPresentationLayer.Http.HttpMethod;
+
 namespace ApiPresentationLayer.Endpoints;
 
 internal class MediaEndpoint : IHttpEndpoints
@@ -15,7 +16,7 @@ internal class MediaEndpoint : IHttpEndpoints
     {
         _mediaService = mediaService;
     }
-    
+
     // Determines whether this endpoint is responsible for the incoming request
     public bool CanHandle(HttpRequest request)
     {
@@ -28,6 +29,7 @@ internal class MediaEndpoint : IHttpEndpoints
             {
                 return true;
             }
+
             return false;
         }
 
@@ -35,15 +37,17 @@ internal class MediaEndpoint : IHttpEndpoints
         if (path.StartsWith("/api/media/"))
         {
             string idPart = path.Substring("/api/media/".Length);
-            
+
             if (int.TryParse(idPart, out _))
             {
-                if (request.Method == HttpMethod.Get || request.Method == HttpMethod.Put ||  request.Method == HttpMethod.Delete)
+                if (request.Method == HttpMethod.Get || request.Method == HttpMethod.Put ||
+                    request.Method == HttpMethod.Delete)
                 {
                     return true;
                 }
             }
         }
+
         return false;
     }
 
@@ -55,12 +59,20 @@ internal class MediaEndpoint : IHttpEndpoints
         //Collection: /api/media
         if (path == "/api/media")
         {
+            if (request.Method == HttpMethod.Get &&
+                (request.QueryParams.ContainsKey("genre")
+                 || request.QueryParams.ContainsKey("mediaType")
+                 || request.QueryParams.ContainsKey("releaseYear")
+                 || request.QueryParams.ContainsKey("ageRestriction")
+                 || request.QueryParams.ContainsKey("rating")))
+                return FilterMediaBy(request);
+
             if (request.Method == HttpMethod.Get && request.QueryParams.ContainsKey("title"))
                 return GetMediaByTitle(request);
-            
+
             if (request.Method == HttpMethod.Get)
                 return GetAllMedia();
-            
+
             if (request.Method == HttpMethod.Post)
                 return CreateMedia(request);
         }
@@ -68,7 +80,6 @@ internal class MediaEndpoint : IHttpEndpoints
         //Single media: /api/media/{id}
         if (path.StartsWith("/api/media/"))
         {
-            
             string idPart = path.Substring("/api/media/".Length);
 
             if (int.TryParse(idPart, out int id))
@@ -83,16 +94,17 @@ internal class MediaEndpoint : IHttpEndpoints
                     return DeleteMedia(id);
             }
         }
+
         throw new InvalidDataException("Route not supported.");
     }
-    
+
     //Attempt to entry new media
     private HttpResponse CreateMedia(HttpRequest request)
     {
         // Reject request if no payload was provided
         if (request.Body == null)
             throw new ArgumentNullException(nameof(request));
-        
+
         // Delegate registration to business layer - business logic
         try
         {
@@ -100,30 +112,33 @@ internal class MediaEndpoint : IHttpEndpoints
             var media = JsonSerializer.Deserialize<Media>(request.Body);
             if (media == null)
                 throw new JsonException("Invalid JSON Body");
-            
+
             // Simple insertion into DB
             _mediaService.NewMedia(media);
-            
+
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.Created,
                 Body = $"New Media added!"
             };
-        } catch (ArgumentNullException)
+        }
+        catch (ArgumentNullException)
         {
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.BadRequest,
                 Body = "Request Body is empty..."
             };
-        } catch (JsonException)
+        }
+        catch (JsonException)
         {
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.BadRequest,
                 Body = "The input does not contain any JSON tokens."
             };
-        } catch (MediaException ex)
+        }
+        catch (MediaException ex)
         {
             return new HttpResponse
             {
@@ -139,15 +154,16 @@ internal class MediaEndpoint : IHttpEndpoints
         try
         {
             var media = _mediaService.GetSingleMedia(id);
-            
+
             var json = JsonSerializer.Serialize(media);
-            
+
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.Ok,
                 Body = json
             };
-        } catch (MediaException ex)
+        }
+        catch (MediaException ex)
         {
             return new HttpResponse
             {
@@ -209,17 +225,16 @@ internal class MediaEndpoint : IHttpEndpoints
     // Edit media by id
     private HttpResponse UpdateMedia(int id, HttpRequest request)
     {
-        
         // Reject request if no payload was provided
         if (request.Body == null)
             throw new ArgumentNullException(nameof(request));
-        
-        
+
+
         // Convert incoming JSON payload into domain model
         var media = JsonSerializer.Deserialize<Media>(request.Body);
         if (media == null)
             throw new JsonException("Invalid JSON Body");
-        
+
         var updated = _mediaService.EditMedia(media, id);
 
         if (!updated)
@@ -241,9 +256,6 @@ internal class MediaEndpoint : IHttpEndpoints
     // Search media by title
     private HttpResponse GetMediaByTitle(HttpRequest request)
     {
-        if (request.Body == null)
-            throw new JsonException("Media list is empty");
-
         try
         {
             var title = request.QueryParams.GetValueOrDefault("title");
@@ -271,6 +283,56 @@ internal class MediaEndpoint : IHttpEndpoints
             };
         }
         catch (JsonException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.BadRequest,
+                Body = ex.Message
+            };
+        }
+    }
+
+    private HttpResponse FilterMediaBy(HttpRequest request)
+    {
+        try
+        {
+            var genre = request.QueryParams.GetValueOrDefault("genre");
+            var mediaType = request.QueryParams.GetValueOrDefault("mediaType");
+
+            int? releaseYear = int.TryParse(request.QueryParams.GetValueOrDefault("releaseYear"), out var year)
+                ? year
+                : null;
+
+            int? ageRestriction = int.TryParse(request.QueryParams.GetValueOrDefault("ageRestriction"), out var age)
+                ? age
+                : null;
+
+            int? rating = int.TryParse(request.QueryParams.GetValueOrDefault("rating"), out var r)
+                ? r
+                : null;
+
+            var list = _mediaService.FilterMediaBy(
+                genre,
+                mediaType,
+                releaseYear,
+                ageRestriction,
+                rating);
+
+            if (list == null || list.Count == 0)
+            {
+                return new HttpResponse
+                {
+                    StatusCode = HttpStatusCode.NoContent
+                };
+            }
+
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Ok,
+                Body = JsonSerializer.Serialize(list)
+            };
+        }
+        catch (Exception ex)
         {
             return new HttpResponse
             {
