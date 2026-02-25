@@ -64,7 +64,8 @@ internal class MediaEndpoint : IHttpEndpoints
                  || request.QueryParams.ContainsKey("mediaType")
                  || request.QueryParams.ContainsKey("releaseYear")
                  || request.QueryParams.ContainsKey("ageRestriction")
-                 || request.QueryParams.ContainsKey("rating")))
+                 || request.QueryParams.ContainsKey("rating")
+                 || request.QueryParams.ContainsKey("sortBy")))
                 return FilterMediaBy(request);
 
             if (request.Method == HttpMethod.Get && request.QueryParams.ContainsKey("title"))
@@ -310,13 +311,10 @@ internal class MediaEndpoint : IHttpEndpoints
             int? rating = int.TryParse(request.QueryParams.GetValueOrDefault("rating"), out var r)
                 ? r
                 : null;
+            
+            var sortBy = request.QueryParams.GetValueOrDefault("sortBy");
 
-            var list = _mediaService.FilterMediaBy(
-                genre,
-                mediaType,
-                releaseYear,
-                ageRestriction,
-                rating);
+            var list = _mediaService.FilterMediaBy(genre, mediaType, releaseYear, ageRestriction, rating, sortBy);
 
             if (list == null || list.Count == 0)
             {

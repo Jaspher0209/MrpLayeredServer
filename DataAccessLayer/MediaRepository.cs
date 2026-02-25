@@ -6,12 +6,12 @@ namespace DataAccessLayer;
 public class MediaRepository : IMediaRepository
 {
     private readonly IDBConnect _dbConnection;
-    
+
     public MediaRepository(IDBConnect dbConnection)
     {
-        _dbConnection  = dbConnection;
+        _dbConnection = dbConnection;
     }
-    
+
     // CREATE media - statement
     public bool Create(Media media)
     {
@@ -36,9 +36,10 @@ public class MediaRepository : IMediaRepository
             Console.WriteLine("Etwas ist passiert");
             return false;
         }
+
         return true;
     }
-    
+
     // READ single media by id - statement
     public Media? GetMediaById(int id)
     {
@@ -61,9 +62,10 @@ public class MediaRepository : IMediaRepository
                 reader.GetInt32(reader.GetOrdinal("age_restriction"))
             );
         }
+
         return null;
     }
-    
+
     // READ a list full of filtered media attributes
     public List<Media> FilterMedia(string? title, string? genre, string? sortBy)
     {
@@ -110,12 +112,12 @@ public class MediaRepository : IMediaRepository
     public List<Media> GetAllMedias()
     {
         var list = new List<Media>();
-        
+
         using var conn = _dbConnection.Connect();
         var sql = "SELECT * FROM media";
         using var cmd = new NpgsqlCommand(sql, conn);
         using var reader = cmd.ExecuteReader();
-        
+
         while (reader.Read())
         {
             var media = new Media(
@@ -129,6 +131,7 @@ public class MediaRepository : IMediaRepository
 
             list.Add(media);
         }
+
         return list;
     }
 
@@ -160,7 +163,7 @@ public class MediaRepository : IMediaRepository
 
         return affectedRows > 0;
     }
-    
+
     public bool Delete(int id)
     {
         using var conn = _dbConnection.Connect();
@@ -189,12 +192,12 @@ public class MediaRepository : IMediaRepository
             cmd.Parameters.AddWithValue("id", mediaId);
             cmd.Parameters.AddWithValue("averageRating", averageRating);
             cmd.ExecuteNonQuery();
-
         }
         catch (NpgsqlException)
         {
             return false;
         }
+
         return true;
     }
 
@@ -212,7 +215,7 @@ public class MediaRepository : IMediaRepository
             sql += " AND title ILIKE @title";
             cmd.Parameters.AddWithValue("title", $"%{title}%");
         }
-        
+
         cmd.CommandText = sql;
 
         using var reader = cmd.ExecuteReader();
@@ -228,14 +231,15 @@ public class MediaRepository : IMediaRepository
                 reader.GetFieldValue<string[]>(reader.GetOrdinal("genres")).ToList(),
                 reader.GetInt32(reader.GetOrdinal("age_restriction"))
             );
-            
+
             list.Add(media);
         }
 
         return list;
     }
-    
-    public List<Media> FilterMedia(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating)
+
+    // Filter media + (optional with sorting by title, year or average rating)
+    public List<Media> FilterMedia(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating, string? sortBy)
     {
         using var conn = _dbConnection.Connect();
 
@@ -243,37 +247,58 @@ public class MediaRepository : IMediaRepository
         using var cmd = new NpgsqlCommand();
         cmd.Connection = conn;
 
-        // Ist noch case-sensitive!
+        // Filter: Genre
         if (!string.IsNullOrEmpty(genre))
         {
             sql += " AND @genre = ANY(genres)";
             cmd.Parameters.AddWithValue("genre", genre);
         }
 
+        // Filter: Media Type
         if (!string.IsNullOrEmpty(mediaType))
         {
             sql += " AND media_type = @mediaType";
             cmd.Parameters.AddWithValue("mediaType", mediaType);
         }
 
+        // Filter: Release Year
         if (releaseYear.HasValue)
         {
             sql += " AND release_year = @releaseYear";
             cmd.Parameters.AddWithValue("releaseYear", releaseYear.Value);
         }
 
-        //funktioniert nicht ganz
+        // Filter: Age Restriction
         if (ageRestriction.HasValue)
         {
             sql += " AND age_restriction <= @ageRestriction";
             cmd.Parameters.AddWithValue("ageRestriction", ageRestriction.Value);
         }
 
-        //funktioniert nicht ganz
+        // Filter: Rating
         if (rating.HasValue)
         {
-            sql += " AND average_rating = @rating";
+            sql += " AND average_rating >= @rating";
             cmd.Parameters.AddWithValue("rating", rating.Value);
+        }
+
+        // Sort
+        if (!string.IsNullOrEmpty(sortBy))
+        {
+            switch (sortBy.ToLower())
+            {
+                case "title":
+                    sql += " ORDER BY title ASC";
+                    break;
+
+                case "year":
+                    sql += " ORDER BY release_year DESC";
+                    break;
+
+                case "score":
+                    sql += " ORDER BY average_rating DESC";
+                    break;
+            }
         }
 
         cmd.CommandText = sql;
@@ -296,11 +321,5 @@ public class MediaRepository : IMediaRepository
         }
 
         return list;
-    }
-
-
-    public List<Media> SortMediaBy(string? title, string? year, string? averageRating)
-    {
-        throw new NotImplementedException();
     }
 }

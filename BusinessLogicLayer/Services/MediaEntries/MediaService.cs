@@ -69,8 +69,9 @@ public class MediaService : IMediaService
         return _mediaSearcher.SearchMediaByTitle(title);
     }
 
-    public List<Media>? FilterMediaBy(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating)
+    public List<Media>? FilterMediaBy(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating, string? sortBy)
     {
-        return _mediaFilter.FilterMediaBy(genre, mediaType, releaseYear, ageRestriction, rating);
+        
+        return _mediaFilter.FilterMediaBy(genre, mediaType, releaseYear, ageRestriction, rating, sortBy);
     }
 }
