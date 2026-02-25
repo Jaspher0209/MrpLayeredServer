@@ -30,6 +30,7 @@ internal static class Program
         IValidateData loginValidator = new LoginValidator();
         ITokenGenerator tokenGenerator = new TokenGenerator();
         ICalculateAverageMediaRating averageMediaRatingCalculator = new CalculateAverageRatingMedia(mediaRepository, ratingRepository);
+        IMediaSearcher mediaSearcher = new MediaSearcher(mediaRepository);
         
         // Registration service
         IRegistrationService registrationService = new RegistrationService(registrationValidator, repository);
@@ -44,7 +45,7 @@ internal static class Program
         IHttpEndpoints profileEndpoint = new ProfileEndpoint(profileService);
         
         // Media service
-        IMediaService mediaService = new MediaService(mediaRepository, averageMediaRatingCalculator);
+        IMediaService mediaService = new MediaService(mediaRepository, averageMediaRatingCalculator, mediaSearcher);
         IHttpEndpoints mediaEndpoint = new MediaEndpoint(mediaService);
         
         // Rating service

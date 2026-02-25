@@ -63,6 +63,48 @@ public class MediaRepository : IMediaRepository
         }
         return null;
     }
+    
+    // READ a list full of filtered media attributes
+    public List<Media> FilterMedia(string? title, string? genre, string? sortBy)
+    {
+        using var conn = _dbConnection.Connect();
+
+        var sql = "SELECT * FROM media WHERE 1=1";
+        var cmd = new NpgsqlCommand();
+        cmd.Connection = conn;
+
+        if (!string.IsNullOrEmpty(title))
+        {
+            sql += " AND title ILIKE @title";
+            cmd.Parameters.AddWithValue("title", $"%{title}%");
+        }
+
+        if (!string.IsNullOrEmpty(genre))
+        {
+            sql += " AND @genre = ANY(genres)";
+            cmd.Parameters.AddWithValue("genre", genre);
+        }
+
+        if (!string.IsNullOrEmpty(sortBy))
+        {
+            if (sortBy == "score")
+                sql += " ORDER BY average_rating DESC";
+            else if (sortBy == "year")
+                sql += " ORDER BY release_year DESC";
+        }
+
+        cmd.CommandText = sql;
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<Media>();
+
+        while (reader.Read())
+        {
+            // mapping hier
+        }
+
+        return list;
+    }
 
     // READ entire list of media - statement
     public List<Media>? GetAllMedias()
@@ -154,5 +196,53 @@ public class MediaRepository : IMediaRepository
             return false;
         }
         return true;
+    }
+
+    // Search media by title
+    public List<Media>? GetMediaByTitle(string title)
+    {
+        using var conn = _dbConnection.Connect();
+
+        var sql = "SELECT * FROM media WHERE 1=1";
+        var cmd = new NpgsqlCommand();
+        cmd.Connection = conn;
+
+        if (!string.IsNullOrEmpty(title))
+        {
+            sql += " AND title ILIKE @title";
+            cmd.Parameters.AddWithValue("title", $"%{title}%");
+        }
+        
+        cmd.CommandText = sql;
+
+        using var reader = cmd.ExecuteReader();
+        var list = new List<Media>();
+
+        while (reader.Read())
+        {
+            var media = new Media(
+                reader.GetString(reader.GetOrdinal("title")),
+                reader.GetString(reader.GetOrdinal("description")),
+                reader.GetString(reader.GetOrdinal("media_type")),
+                reader.GetInt32(reader.GetOrdinal("release_year")),
+                reader.GetFieldValue<string[]>(reader.GetOrdinal("genres")).ToList(),
+                reader.GetInt32(reader.GetOrdinal("age_restriction"))
+            );
+            
+            list.Add(media);
+        }
+
+        return list;
+    }
+    
+    public List<Media> FilterMedia()
+    {
+        throw new NotImplementedException();
+    }
+
+
+    public List<Media> SortMediaBy(string? title, string? year, string? averageRating)
+    {
+        throw new NotImplementedException();
     }
 }

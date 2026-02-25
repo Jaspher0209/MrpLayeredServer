@@ -55,6 +55,9 @@ internal class MediaEndpoint : IHttpEndpoints
         //Collection: /api/media
         if (path == "/api/media")
         {
+            if (request.Method == HttpMethod.Get && request.QueryParams.ContainsKey("title"))
+                return GetMediaByTitle(request);
+            
             if (request.Method == HttpMethod.Get)
                 return GetAllMedia();
             
@@ -233,5 +236,47 @@ internal class MediaEndpoint : IHttpEndpoints
             StatusCode = HttpStatusCode.Ok,
             Body = "Media updated successfully"
         };
+    }
+
+    // Search media by title
+    private HttpResponse GetMediaByTitle(HttpRequest request)
+    {
+        if (request.Body == null)
+            throw new JsonException("Media list is empty");
+
+        try
+        {
+            var title = request.QueryParams.GetValueOrDefault("title");
+
+            if (title == null)
+                throw new SearchMediaException("Media title is empty");
+
+            var list = _mediaService.GetMediasByTitle(title);
+
+            var json = JsonSerializer.Serialize(list);
+
+            if (list == null || list.Count == 0)
+            {
+                return new HttpResponse
+                {
+                    StatusCode = HttpStatusCode.NoContent,
+                    Body = "Media not found"
+                };
+            }
+
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Ok,
+                Body = json
+            };
+        }
+        catch (JsonException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.BadRequest,
+                Body = ex.Message
+            };
+        }
     }
 }

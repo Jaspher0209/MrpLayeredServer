@@ -10,4 +10,5 @@ public interface IMediaService
     Media GetSingleMedia(int id);
     List<Media>? GetAllMedias();
     void UpdateAverageMediaRating(int mediaId);
+    List<Media>? GetMediasByTitle(string title);
 }

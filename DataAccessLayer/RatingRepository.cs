@@ -12,6 +12,7 @@ public class RatingRepository : IRatingRepository
         _dbConnection = dbConnection;
     }
 
+    // Get ratings by user id
     public List<Rating>? GetRatingByUserId(int userId)
     {
         using var conn = _dbConnection.Connect();
@@ -43,7 +44,8 @@ public class RatingRepository : IRatingRepository
             return null;
         }
     }
-
+    
+    // Get ratings by media id
     public List<Rating>? GetRatingsByMediaId(int mediaId)
     {
         using var conn = _dbConnection.Connect();

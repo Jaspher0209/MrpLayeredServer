@@ -9,11 +9,14 @@ public class MediaService : IMediaService
 {
     private readonly IMediaRepository _mediaRepository;
     private readonly ICalculateAverageMediaRating _averageMediaRatingCalculator;
+    private readonly IMediaSearcher _mediaSearcher;
 
-    public MediaService(IMediaRepository mediaRepository, ICalculateAverageMediaRating averageMediaRatingCalculator)
+    public MediaService(IMediaRepository mediaRepository, ICalculateAverageMediaRating averageMediaRatingCalculator,
+                                IMediaSearcher mediaSearcher)
     {
         _mediaRepository = mediaRepository;
         _averageMediaRatingCalculator = averageMediaRatingCalculator;
+        _mediaSearcher = mediaSearcher;
     }
 
     // CREATE media
@@ -34,7 +37,8 @@ public class MediaService : IMediaService
     {
         return _mediaRepository.GetAllMedias();
     }
-
+    
+    
     // EDIT media
     public bool EditMedia(Media media, int id)
     {
@@ -55,5 +59,11 @@ public class MediaService : IMediaService
     {
         float averageRating = _averageMediaRatingCalculator.CalculateAverageMediaRating(mediaId);
         _mediaRepository.UpdateAverageRating(mediaId, averageRating);
+    }
+
+    // Get media by title
+    public List<Media>? GetMediasByTitle(string title)
+    {
+        return _mediaSearcher.SearchMediaByTitle(title);
     }
 }
