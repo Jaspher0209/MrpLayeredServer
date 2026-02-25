@@ -6,5 +6,5 @@ public interface IProfileService
 {
     UserProfile? ViewProfile(int id);
     bool EditProfile(UserProfile userProfile, int id);
-    UserProfile ViewRatingHistory(int id);
+    List<Rating>? ViewRatingHistory(int id);
 }

@@ -172,6 +172,13 @@ internal class ProfileEndpoint : IHttpEndpoints
     
     private HttpResponse GetUserRatings(int userId)
     {
-        throw new NotImplementedException();
+        var ratingHistory = _profileService.ViewRatingHistory(userId);
+        
+        var json = JsonSerializer.Serialize(ratingHistory);
+        return new HttpResponse
+        {
+            StatusCode = HttpStatusCode.Ok,
+            Body = json
+        };
     }
 }

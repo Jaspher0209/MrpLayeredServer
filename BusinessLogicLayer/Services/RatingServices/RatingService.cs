@@ -8,16 +8,19 @@ namespace BusinessLogicLayer.Services.RatingServices;
 public class RatingService : IRatingService
 {
     private readonly IRatingRepository _ratingRepository;
+    private readonly IMediaService _mediaService;
 
-    public RatingService(IRatingRepository ratingRepository)
+    public RatingService(IRatingRepository ratingRepository,  IMediaService mediaService)
     {
         _ratingRepository = ratingRepository;
+        _mediaService = mediaService;
     }
     
-    // Create Rating
+    // Create Rating + update average media rating
     public bool CreateRating(Rating rating,  int mediaId)
     {
         bool ratingAdded = _ratingRepository.AddRating(rating, mediaId);
+        _mediaService.UpdateAverageMediaRating(mediaId);        
         
         if (!ratingAdded)
             throw new RatingException("Rating already exist or Media does not exit!");
@@ -48,6 +51,7 @@ public class RatingService : IRatingService
     public bool EditRating(int ratingId, Rating rating)
     {
         bool ratingEdited = _ratingRepository.UpdateRating(ratingId, rating);
+        //_mediaService.UpdateAverageMediaRating(mediaId);      
 
         if (!ratingEdited)
             throw new RatingException("Rating does not exit");

@@ -8,10 +8,12 @@ namespace BusinessLogicLayer.Services.Profile;
 public class ProfileService : IProfileService
 {
     private readonly IProfileRepository _profileRepository;
+    private readonly IRatingRepository _ratingRepository;
 
-    public ProfileService(IProfileRepository profileRepository)
+    public ProfileService(IProfileRepository profileRepository,  IRatingRepository ratingRepository)
     {
         _profileRepository = profileRepository;
+        _ratingRepository = ratingRepository;
     }
 
     // View a Profile
@@ -29,8 +31,8 @@ public class ProfileService : IProfileService
         return true;
     }
 
-    public UserProfile ViewRatingHistory(int id)
+    public List<Rating>? ViewRatingHistory(int id)
     {
-        throw new NotImplementedException();
+        return _ratingRepository.GetRatingByUserId(id);
     }
 }

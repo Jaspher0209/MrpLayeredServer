@@ -8,19 +8,21 @@ namespace BusinessLogicLayer.Services.MediaEntries;
 public class MediaService : IMediaService
 {
     private readonly IMediaRepository _mediaRepository;
-    
-    public MediaService(IMediaRepository mediaRepository)
+    private readonly ICalculateAverageMediaRating _averageMediaRatingCalculator;
+
+    public MediaService(IMediaRepository mediaRepository, ICalculateAverageMediaRating averageMediaRatingCalculator)
     {
         _mediaRepository = mediaRepository;
+        _averageMediaRatingCalculator = averageMediaRatingCalculator;
     }
 
     // CREATE media
     public void NewMedia(Media media)
     {
-        if(!_mediaRepository.Create(media))
+        if (!_mediaRepository.Create(media))
             throw new MediaException("Failed to create media!");
     }
-    
+
     // READ single media 
     public Media GetSingleMedia(int id)
     {
@@ -44,7 +46,14 @@ public class MediaService : IMediaService
     {
         if (_mediaRepository.Delete(id) is false)
             throw new MediaException("Media was not found!");
-        
+
         return true;
+    }
+
+    // Update average Media Rating - each time a new rating is added to corresponded media id (for editing rating does not work)
+    public void UpdateAverageMediaRating(int mediaId)
+    {
+        float averageRating = _averageMediaRatingCalculator.CalculateAverageMediaRating(mediaId);
+        _mediaRepository.UpdateAverageRating(mediaId, averageRating);
     }
 }

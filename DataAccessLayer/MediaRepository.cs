@@ -132,4 +132,27 @@ public class MediaRepository : IMediaRepository
 
         return affectedRows > 0;
     }
+
+    // Update Average Rating of corresponded media id in DB
+    public bool UpdateAverageRating(int mediaId, float averageRating)
+    {
+        using var conn = _dbConnection.Connect();
+
+        var sql = @"UPDATE media
+                      SET average_rating = @averageRating
+                      WHERE id = @id";
+        try
+        {
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("id", mediaId);
+            cmd.Parameters.AddWithValue("averageRating", averageRating);
+            cmd.ExecuteNonQuery();
+
+        }
+        catch (NpgsqlException ex)
+        {
+            return false;
+        }
+        return true;
+    }
 }

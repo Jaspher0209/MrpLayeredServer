@@ -6,12 +6,76 @@ namespace DataAccessLayer;
 public class RatingRepository : IRatingRepository
 {
     private readonly IDBConnect _dbConnection;
-    
+
     public RatingRepository(IDBConnect dbConnection)
     {
         _dbConnection = dbConnection;
     }
-    
+
+    public List<Rating>? GetRatingByUserId(int userId)
+    {
+        using var conn = _dbConnection.Connect();
+        string sql = "SELECT * FROM ratings WHERE user_id = @userId";
+
+        try
+        {
+            var ratingList = new List<Rating>();
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("userId", userId);
+
+            using var reader = cmd.ExecuteReader();
+
+            while (reader.Read())
+            {
+                var rating = new Rating(
+                    reader.GetInt16(reader.GetOrdinal("stars")),
+                    reader.GetString(reader.GetOrdinal("comment")),
+                    reader.GetInt32(reader.GetOrdinal("likes"))
+                );
+
+                ratingList.Add(rating);
+            }
+
+            return ratingList.Count > 0 ? ratingList : null;
+        }
+        catch (NpgsqlException)
+        {
+            return null;
+        }
+    }
+
+    public List<Rating>? GetRatingsByMediaId(int mediaId)
+    {
+        using var conn = _dbConnection.Connect();
+        string sql = "SELECT * FROM ratings WHERE media_id = @mediaId";
+
+        try
+        {
+            var ratingList = new List<Rating>();
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("mediaId", mediaId);
+
+            using var reader = cmd.ExecuteReader();
+
+            while (reader.Read())
+            {
+                var rating = new Rating(
+                    reader.GetInt16(reader.GetOrdinal("stars")),
+                    reader.GetString(reader.GetOrdinal("comment")),
+                    reader.GetInt32(reader.GetOrdinal("likes"))
+                );
+
+                ratingList.Add(rating);
+            }
+
+            return ratingList.Count > 0 ? ratingList : null;
+        }
+        catch (NpgsqlException)
+        {
+            return null;
+        }
+    }
+
     // Insert rating on media_id with user_id
     public bool AddRating(Rating rating, int mediaId)
     {
@@ -21,11 +85,12 @@ public class RatingRepository : IRatingRepository
                         VALUES (@stars, @comment, @user_id, @media_id)";
         try
         {
+            int dummy_userId = 5;
             using var cmd = new NpgsqlCommand(sql, conn);
 
             cmd.Parameters.AddWithValue("stars", rating.stars);
             cmd.Parameters.AddWithValue("comment", rating.comment);
-            cmd.Parameters.AddWithValue("user_id", 2);
+            cmd.Parameters.AddWithValue("user_id", dummy_userId);
             cmd.Parameters.AddWithValue("media_id", mediaId);
 
             cmd.ExecuteNonQuery();
@@ -36,6 +101,7 @@ public class RatingRepository : IRatingRepository
         {
             return false;
         }
+
         return true;
     }
 
@@ -49,14 +115,16 @@ public class RatingRepository : IRatingRepository
         try
         {
             using var cmd = new NpgsqlCommand(sql, conn);
-            
+
             cmd.Parameters.AddWithValue("id", id);
             cmd.ExecuteNonQuery();
-        } catch (NpgsqlException ex)
+        }
+        catch (NpgsqlException ex)
         {
             Console.WriteLine(ex.Message);
             return false;
         }
+
         return true;
     }
 
@@ -68,7 +136,7 @@ public class RatingRepository : IRatingRepository
 
         try
         {
-            using var cmd  = new NpgsqlCommand(sql, conn);
+            using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("id", id);
             cmd.ExecuteNonQuery();
         }
@@ -76,6 +144,7 @@ public class RatingRepository : IRatingRepository
         {
             return false;
         }
+
         return true;
     }
 
