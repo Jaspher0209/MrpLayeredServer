@@ -12,16 +12,16 @@ public class UserRepository : IUserRepository
     {
         _dbConn = dbConn;
     }
-    
+
     // Fetch entire list of users
     public List<Credentials> GetAll()
     {
         using var conn = _dbConn.Connect();
-        
+
         var sql = "SELECT * FROM users";
         using var cmd = new NpgsqlCommand(sql, conn);
         using var reader = cmd.ExecuteReader();
-        
+
         var result = new List<Credentials>();
 
         while (reader.Read())
@@ -34,6 +34,7 @@ public class UserRepository : IUserRepository
 
             result.Add(credentials);
         }
+
         return result;
     }
 
@@ -47,7 +48,7 @@ public class UserRepository : IUserRepository
     {
         //var nameDoesNotExist = GetAll().SingleOrDefault(c => c.username == credentials.username);
         //return nameDoesNotExist;
-        
+
         using var conn = _dbConn.Connect();
 
         var sql = "SELECT username, password_hash FROM users WHERE username = @username";
@@ -66,14 +67,14 @@ public class UserRepository : IUserRepository
             password = reader.GetString(1)
         };
     }
-    
+
     // Login Database Logic - INCOMPLETE
     public bool GetUserByUserNameAndPassword(Credentials credentials)
     {
         //var nameDoesNotExist = GetAll().Any(
         //    user => user.username == credentials.username && user.password == credentials.password);
         //return nameDoesNotExist;
-        
+
         using var conn = _dbConn.Connect();
 
         var sql = "SELECT 1 FROM users WHERE username = @username AND password_hash = @password";
@@ -85,7 +86,7 @@ public class UserRepository : IUserRepository
         using var reader = cmd.ExecuteReader();
 
         // true if dataset exist
-        return reader.Read(); 
+        return reader.Read();
     }
 
     // Add credentials in database table 'users' (Registration)
@@ -94,7 +95,7 @@ public class UserRepository : IUserRepository
         try
         {
             using var conn = _dbConn.Connect();
-            
+
             var sql = "INSERT INTO users (username, password_hash) VALUES (@username, @password)";
             using var cmd = new NpgsqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("username", username);
@@ -105,11 +106,7 @@ public class UserRepository : IUserRepository
         {
             return false;
         }
-        
+
         return true;
     }
-
-    
-
-    
 }
