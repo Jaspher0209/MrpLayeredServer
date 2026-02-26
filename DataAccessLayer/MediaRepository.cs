@@ -29,15 +29,14 @@ public class MediaRepository : IMediaRepository
             cmd.Parameters.AddWithValue("genres", media.genres.ToArray());
             cmd.Parameters.AddWithValue("age_restriction", media.ageRestriction);
 
-            cmd.ExecuteNonQuery();
+            var affectedRows = cmd.ExecuteNonQuery();
+            return affectedRows > 0;
         }
         catch (NpgsqlException)
         {
-            Console.WriteLine("Etwas ist passiert");
             return false;
         }
 
-        return true;
     }
 
     // READ single media by id - statement
@@ -65,51 +64,10 @@ public class MediaRepository : IMediaRepository
 
         return null;
     }
-
-    // READ a list full of filtered media attributes
-    public List<Media> FilterMedia(string? title, string? genre, string? sortBy)
-    {
-        using var conn = _dbConnection.Connect();
-
-        var sql = "SELECT * FROM media WHERE 1=1";
-        var cmd = new NpgsqlCommand();
-        cmd.Connection = conn;
-
-        if (!string.IsNullOrEmpty(title))
-        {
-            sql += " AND title ILIKE @title";
-            cmd.Parameters.AddWithValue("title", $"%{title}%");
-        }
-
-        if (!string.IsNullOrEmpty(genre))
-        {
-            sql += " AND @genre = ANY(genres)";
-            cmd.Parameters.AddWithValue("genre", genre);
-        }
-
-        if (!string.IsNullOrEmpty(sortBy))
-        {
-            if (sortBy == "score")
-                sql += " ORDER BY average_rating DESC";
-            else if (sortBy == "year")
-                sql += " ORDER BY release_year DESC";
-        }
-
-        cmd.CommandText = sql;
-
-        using var reader = cmd.ExecuteReader();
-        var list = new List<Media>();
-
-        while (reader.Read())
-        {
-            // mapping hier
-        }
-
-        return list;
-    }
+    
 
     // READ entire list of media - statement
-    public List<Media> GetAllMedias()
+    public List<Media>? GetAllMedias()
     {
         var list = new List<Media>();
 
@@ -132,6 +90,9 @@ public class MediaRepository : IMediaRepository
             list.Add(media);
         }
 
+        if (list.Count == 0)
+            return null;
+        
         return list;
     }
 
@@ -202,7 +163,7 @@ public class MediaRepository : IMediaRepository
     }
 
     // Search media by title
-    public List<Media> GetMediaByTitle(string title)
+    public List<Media>? GetMediaByTitle(string title)
     {
         using var conn = _dbConnection.Connect();
 
@@ -235,11 +196,14 @@ public class MediaRepository : IMediaRepository
             list.Add(media);
         }
 
+        if (list.Count == 0)
+            return null;
+        
         return list;
     }
 
     // Filter media + (optional with sorting by title, year or average rating)
-    public List<Media> FilterMedia(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating, string? sortBy)
+    public List<Media>? FilterMedia(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating, string? sortBy)
     {
         using var conn = _dbConnection.Connect();
 
@@ -320,6 +284,9 @@ public class MediaRepository : IMediaRepository
             list.Add(media);
         }
 
+        if (list.Count == 0)
+            return null;
+        
         return list;
     }
 }

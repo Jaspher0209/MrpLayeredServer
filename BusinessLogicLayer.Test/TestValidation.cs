@@ -3,7 +3,7 @@ using BusinessLogicLayer.Services.Registration;
 namespace BusinessLogicLayer.Test;
 
 [TestFixture]
-public class TestsRegistrationValidation       // Test the validator
+public class TestsValidation       // Test the validator
 {
     [Test]
     public void TestUsernameIsNotOkay_whenEmptyString_returnsTrue()

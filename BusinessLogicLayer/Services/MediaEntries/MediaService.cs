@@ -13,7 +13,7 @@ public class MediaService : IMediaService
     private readonly IMediaFilter _mediaFilter;
 
     public MediaService(IMediaRepository mediaRepository, ICalculateAverageMediaRating averageMediaRatingCalculator,
-                                IMediaSearcher mediaSearcher,  IMediaFilter mediaFilter)
+        IMediaSearcher mediaSearcher, IMediaFilter mediaFilter)
     {
         _mediaRepository = mediaRepository;
         _averageMediaRatingCalculator = averageMediaRatingCalculator;
@@ -37,41 +37,59 @@ public class MediaService : IMediaService
     // READ entire list of media 
     public List<Media>? GetAllMedias()
     {
-        return _mediaRepository.GetAllMedias();
+        return _mediaRepository.GetAllMedias() ?? throw new MediaException("Media list is empty!");
     }
-    
-    
+
     // EDIT media
-    public bool EditMedia(Media media, int id)
+    public void EditMedia(Media media, int id)
     {
-        return _mediaRepository.Update(media, id);
+        if (!_mediaRepository.Update(media, id))
+        {
+            throw new MediaException("Media edit failed or could not find media by id!");
+        }
     }
 
     // DELETE media
-    public bool DeleteMedia(int id)
+    public void DeleteMedia(int id)
     {
-        if (_mediaRepository.Delete(id) is false)
-            throw new MediaException("Media was not found!");
-
-        return true;
+        if (!_mediaRepository.Delete(id))
+            throw new MediaException("Media failed to delete or  could not find media!");
     }
 
     // Update average Media Rating - each time a new rating is added to corresponded media id (for editing rating does not work)
     public void UpdateAverageMediaRating(int mediaId)
     {
-        float averageRating = _averageMediaRatingCalculator.CalculateAverageMediaRating(mediaId);
-        _mediaRepository.UpdateAverageRating(mediaId, averageRating);
+        try
+        {
+            float averageRating = _averageMediaRatingCalculator.CalculateAverageMediaRating(mediaId);
+            _mediaRepository.UpdateAverageRating(mediaId, averageRating);
+        }
+        catch (RatingException ex)
+        {
+            Console.WriteLine("Media ID to update average rating not found!:  " + ex.Message);
+        }
     }
 
     // Get media by title
-    public List<Media>? GetMediasByTitle(string title)
+    public List<Media> GetMediasByTitle(string title)
     {
-        return _mediaSearcher.SearchMediaByTitle(title);
+        var foundMediaListByName = _mediaSearcher.SearchMediaByTitle(title);
+
+        if (foundMediaListByName == null)
+            throw new SearchMediaException("Media not found!");
+
+        return foundMediaListByName;
     }
 
-    public List<Media>? FilterMediaBy(string? genre, string? mediaType, int? releaseYear, int? ageRestriction, int? rating, string? sortBy)
+    public List<Media>? FilterMediaBy(string? genre, string? mediaType, int? releaseYear, int? ageRestriction,
+        int? rating, string? sortBy)
     {
-        
-        return _mediaFilter.FilterMediaBy(genre, mediaType, releaseYear, ageRestriction, rating, sortBy);
+        var foundFilteredMediaList =
+            _mediaFilter.FilterMediaBy(genre, mediaType, releaseYear, ageRestriction, rating, sortBy);
+
+        if (foundFilteredMediaList == null)
+            throw new FilterMediaException("Media not found!");
+
+        return foundFilteredMediaList;
     }
 }

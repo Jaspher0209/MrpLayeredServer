@@ -102,13 +102,13 @@ internal class MediaEndpoint : IHttpEndpoints
     //Attempt to entry new media
     private HttpResponse CreateMedia(HttpRequest request)
     {
-        // Reject request if no payload was provided
-        if (request.Body == null)
-            throw new ArgumentNullException(nameof(request));
-
         // Delegate registration to business layer - business logic
         try
         {
+            // Reject request if no payload was provided
+            if (request.Body == null)
+                throw new ArgumentNullException(nameof(request));
+
             // Convert incoming JSON payload into domain model
             var media = JsonSerializer.Deserialize<Media>(request.Body);
             if (media == null)
@@ -205,53 +205,73 @@ internal class MediaEndpoint : IHttpEndpoints
     // Delete media by id
     private HttpResponse DeleteMedia(int id)
     {
-        var deleted = _mediaService.DeleteMedia(id);
+        try
+        {
+            _mediaService.DeleteMedia(id);
 
-        if (!deleted)
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Ok,
+                Body = "Media deleted successfully"
+            };
+        }
+        catch (MediaException ex)
         {
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.NotFound,
-                Body = "Media not found"
+                Body = ex.Message
             };
         }
-
-        return new HttpResponse
-        {
-            StatusCode = HttpStatusCode.Ok,
-            Body = "Media deleted successfully"
-        };
     }
 
     // Edit media by id
     private HttpResponse UpdateMedia(int id, HttpRequest request)
     {
-        // Reject request if no payload was provided
-        if (request.Body == null)
-            throw new ArgumentNullException(nameof(request));
+        try
+        {
+            // Reject request if no payload was provided
+            if (request.Body == null)
+                throw new ArgumentNullException(nameof(request));
 
 
-        // Convert incoming JSON payload into domain model
-        var media = JsonSerializer.Deserialize<Media>(request.Body);
-        if (media == null)
-            throw new JsonException("Invalid JSON Body");
+            // Convert incoming JSON payload into domain model
+            var media = JsonSerializer.Deserialize<Media>(request.Body);
+            if (media == null)
+                throw new JsonException("Invalid JSON Body");
 
-        var updated = _mediaService.EditMedia(media, id);
+            _mediaService.EditMedia(media, id);
 
-        if (!updated)
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Ok,
+                Body = "Media updated successfully"
+            };
+        }
+        catch (ArgumentNullException)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.BadRequest,
+                Body = "Media list is empty..."
+            };
+        }
+        catch (JsonException)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.BadRequest,
+                Body = "The input does not contain any JSON tokens."
+            };
+        }
+        catch (MediaException ex)
         {
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.NotFound,
-                Body = "Media not found"
+                Body = ex.Message
             };
         }
-
-        return new HttpResponse
-        {
-            StatusCode = HttpStatusCode.Ok,
-            Body = "Media updated successfully"
-        };
     }
 
     // Search media by title
@@ -260,27 +280,23 @@ internal class MediaEndpoint : IHttpEndpoints
         try
         {
             var title = request.QueryParams.GetValueOrDefault("title");
-
-            if (title == null)
-                throw new SearchMediaException("Media title is empty");
-
-            var list = _mediaService.GetMediasByTitle(title);
+            
+            var list = _mediaService.GetMediasByTitle(title!);
 
             var json = JsonSerializer.Serialize(list);
-
-            if (list == null || list.Count == 0)
-            {
-                return new HttpResponse
-                {
-                    StatusCode = HttpStatusCode.NoContent,
-                    Body = "Media not found"
-                };
-            }
 
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.Ok,
                 Body = json
+            };
+        }
+        catch (SearchMediaException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.NotFound,
+                Body = ex.Message
             };
         }
         catch (JsonException ex)
@@ -298,31 +314,18 @@ internal class MediaEndpoint : IHttpEndpoints
         try
         {
             var genre = request.QueryParams.GetValueOrDefault("genre");
+            
             var mediaType = request.QueryParams.GetValueOrDefault("mediaType");
 
-            int? releaseYear = int.TryParse(request.QueryParams.GetValueOrDefault("releaseYear"), out var year)
-                ? year
-                : null;
+            int? releaseYear = int.TryParse(request.QueryParams.GetValueOrDefault("releaseYear"), out var year) ? year : null;
 
-            int? ageRestriction = int.TryParse(request.QueryParams.GetValueOrDefault("ageRestriction"), out var age)
-                ? age
-                : null;
+            int? ageRestriction = int.TryParse(request.QueryParams.GetValueOrDefault("ageRestriction"), out var age) ? age : null;
 
-            int? rating = int.TryParse(request.QueryParams.GetValueOrDefault("rating"), out var r)
-                ? r
-                : null;
-            
+            int? rating = int.TryParse(request.QueryParams.GetValueOrDefault("rating"), out var r) ? r : null;
+
             var sortBy = request.QueryParams.GetValueOrDefault("sortBy");
 
             var list = _mediaService.FilterMediaBy(genre, mediaType, releaseYear, ageRestriction, rating, sortBy);
-
-            if (list == null || list.Count == 0)
-            {
-                return new HttpResponse
-                {
-                    StatusCode = HttpStatusCode.NoContent
-                };
-            }
 
             return new HttpResponse
             {
@@ -330,11 +333,18 @@ internal class MediaEndpoint : IHttpEndpoints
                 Body = JsonSerializer.Serialize(list)
             };
         }
-        catch (Exception ex)
+        catch (JsonException ex)
         {
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.BadRequest,
+                Body = ex.Message
+            };
+        } catch (FilterMediaException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.NotFound,
                 Body = ex.Message
             };
         }

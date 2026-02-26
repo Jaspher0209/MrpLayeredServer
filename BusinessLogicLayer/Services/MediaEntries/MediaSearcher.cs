@@ -16,6 +16,6 @@ public class MediaSearcher : IMediaSearcher
     // Simple search for media by title
     public List<Media>? SearchMediaByTitle(string title)
     {
-        return _mediaRepository.GetMediaByTitle(title);
+        return _mediaRepository.GetMediaByTitle(title) ?? null;
     }
 }

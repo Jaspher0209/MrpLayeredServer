@@ -1,3 +1,4 @@
+using BusinessLogicLayer.Exceptions;
 using BusinessLogicLayer.Interfaces;
 using DataAccessLayer;
 using Models;
@@ -25,20 +26,19 @@ public class CalculateAverageRatingMedia : ICalculateAverageMediaRating
     public float CalculateAverageMediaRating(int mediaId)
     {
         var mediaRatingList = _ratingRepository.GetRatingsByMediaId(mediaId);
+
         float ratingSum = 0;
 
-        if (mediaRatingList != null)
+        if (mediaRatingList == null)
+            throw new RatingException("Media rating list is empty or does not exist");
+        
+        foreach (var rating in mediaRatingList)
         {
-            foreach (var rating in mediaRatingList)
-            {
-                ratingSum += rating.stars;
-            }
-
-            int mediaRatingCount = mediaRatingList.Count;
-
-            return ratingSum / mediaRatingCount;
+            ratingSum += rating.stars;
         }
 
-        return 0;
+        int mediaRatingCount = mediaRatingList.Count;
+
+        return ratingSum / mediaRatingCount;
     }
 }
