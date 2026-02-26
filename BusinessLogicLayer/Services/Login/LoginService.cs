@@ -1,5 +1,6 @@
 using BusinessLogicLayer.Exceptions;
 using BusinessLogicLayer.Interfaces;
+using BusinessLogicLayer.UserStatementManagement;
 using DataAccessLayer;
 using Models;
 
@@ -27,10 +28,19 @@ public class LoginService : ILoginService
             throw new ValidationException("Username or password are empty or invalid!");
 
         // Credentials should match with Database
-        if (_userRepository.GetUserByUserNameAndPassword(credentials) is false)
-            throw new LoginException("Username or password is invalid!");
+        var userId = _userRepository.GetUserByUserNameAndPassword(credentials);
 
+        if (userId == null)
+            throw new LoginException("Wrong credentials");
+
+        string? token = _tokenGenerator.GenerateToken();
+        if(token == null)
+            throw new LoginException("Something went wrong generating token");
+        
+        // Insert Token into DB after logging in
+        _userRepository.InsertToken(credentials.username, userId.Value, token);
+        
         // Generate Token
-        return _tokenGenerator.GenerateToken();
+        return token;
     }
 }

@@ -5,12 +5,13 @@ using BusinessLogicLayer.Exceptions;
 using BusinessLogicLayer.Interfaces;
 using Models;
 using HttpMethod = ApiPresentationLayer.Http.HttpMethod;
+
 namespace ApiPresentationLayer.Endpoints;
 
 internal class ProfileEndpoint : IHttpEndpoints
 {
     private readonly IProfileService _profileService;
-    
+
     public ProfileEndpoint(IProfileService profileService)
     {
         _profileService = profileService;
@@ -24,7 +25,7 @@ internal class ProfileEndpoint : IHttpEndpoints
         // /api/users/{id}/profile
         // /api/users{id}/ratings
         // /api/users/{id}/favorites
-        
+
         var parts = request.Path.Split('/');
 
         if (parts.Length != 5)
@@ -50,10 +51,9 @@ internal class ProfileEndpoint : IHttpEndpoints
 
         return false;
     }
-    
+
     public HttpResponse Handle(HttpRequest request)
     {
-        
         var parts = request.Path.Split('/');
 
         if (parts.Length != 5)
@@ -71,8 +71,8 @@ internal class ProfileEndpoint : IHttpEndpoints
         {
             if (request.Method == HttpMethod.Get)
                 return GetUserProfile(userId);
-            
-            
+
+
             if (request.Method == HttpMethod.Put)
                 return UpdateUserProfile(userId, request);
         }
@@ -97,6 +97,7 @@ internal class ProfileEndpoint : IHttpEndpoints
             {
                 throw new UserNotFoundException("User not found");
             }
+
             var json = JsonSerializer.Serialize(profile);
 
             return new HttpResponse
@@ -152,7 +153,7 @@ internal class ProfileEndpoint : IHttpEndpoints
                 Body = ex.Message
             };
         }
-        catch(JsonException ex)
+        catch (JsonException ex)
         {
             return new HttpResponse
             {
@@ -160,7 +161,7 @@ internal class ProfileEndpoint : IHttpEndpoints
                 Body = ex.Message
             };
         }
-        catch(ProfileUpdateException ex)
+        catch (UserNotFoundException ex)
         {
             return new HttpResponse
             {
@@ -169,16 +170,27 @@ internal class ProfileEndpoint : IHttpEndpoints
             };
         }
     }
-    
+
     private HttpResponse GetUserRatings(int userId)
     {
-        var ratingHistory = _profileService.ViewRatingHistory(userId);
-        
-        var json = JsonSerializer.Serialize(ratingHistory);
-        return new HttpResponse
+        try
         {
-            StatusCode = HttpStatusCode.Ok,
-            Body = json
-        };
+            var ratingHistory = _profileService.ViewRatingHistory(userId);
+
+            var json = JsonSerializer.Serialize(ratingHistory);
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Ok,
+                Body = json
+            };
+        }
+        catch (RatingException)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.NotFound,
+                Body = "Rating not found"
+            };
+        }
     }
 }

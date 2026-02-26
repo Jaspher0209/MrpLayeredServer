@@ -110,14 +110,14 @@ internal class RatingEndpoint : IHttpEndpoints
             // Reject request if no payload was provided
             if (request.Body == null)
                 throw new ArgumentNullException(nameof(request));
-            
+
             // Convert incoming JSON payload into domain model
             var rating = JsonSerializer.Deserialize<Rating>(request.Body);
             if (rating == null)
                 throw new JsonException("Invalid JSON Body");
 
             var mediaRated = _ratingService.CreateRating(rating, mediaId);
-            
+
             if (!mediaRated)
             {
                 return new HttpResponse
@@ -132,7 +132,24 @@ internal class RatingEndpoint : IHttpEndpoints
                 StatusCode = HttpStatusCode.Created,
                 Body = "Rating submitted"
             };
-        } catch(RatingException ex)
+        }
+        catch (ArgumentException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.BadRequest,
+                Body = $"Something went wrong: {ex.Message}"
+            };
+        }
+        catch (JsonException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.BadRequest,
+                Body = $"Something went wrong: {ex.Message}"
+            };
+        }
+        catch(RatingException ex)
         {
             return new HttpResponse
             {

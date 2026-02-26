@@ -11,32 +11,32 @@ namespace BusinessLogicLayer.Test;
 public class TestRegistrationService
 {
     // mocks 
-    IUserRepository mockedRepo;
-    IValidateData mockedValidator;
+    IUserRepository _mockedRepo;
+    IValidateData _mockedValidator;
 
     // no mocks
-    RegistrationService registerService;
-    private Credentials creds;
+    RegistrationService _registerService;
+    private Credentials _creds;
 
     [SetUp]
     public void Setup()
     {
-        mockedRepo = Substitute.For<IUserRepository>();
-        mockedValidator = Substitute.For<IValidateData>();
+        _mockedRepo = Substitute.For<IUserRepository>();
+        _mockedValidator = Substitute.For<IValidateData>();
 
-        registerService = new RegistrationService(mockedValidator, mockedRepo);
-        creds = new Credentials { username = "user", password = "password" };
+        _registerService = new RegistrationService(_mockedValidator, _mockedRepo);
+        _creds = new Credentials { username = "user", password = "password" };
     }
 
     [Test]
     public void TestRegistration_WhenUsernameAlreadyExists_ThrowsValidationException()
     {
         // Act - receive an existing user to set 'not null' --> to throw validation
-        mockedRepo.GetByUsername("user").Returns(new Credentials());
+        _mockedRepo.GetByUsername("user").Returns(new Credentials());
 
         try
         {
-            registerService.Registration(creds);
+            _registerService.Registration(_creds);
 
             // if we land here --> no exception was not thrown
             Assert.Fail("Expected ValidationException was not thrown.");
@@ -48,19 +48,21 @@ public class TestRegistrationService
         }
 
         // should not receive or called if GetByUsername() fails from the beginning on
-        mockedRepo.Received(0).InsertUser("user", "password");
+        _mockedRepo.Received(0).InsertUser("user", "password");
     }
 
     [Test]
     public void TestRegistration_WhenInsertFailsAndReturnFalse_ThrowsRegistrationException()
     {
+        _mockedValidator.UsernameIsNotOkay(_creds.username).Returns(false);
+        _mockedValidator.PasswordIsNotOkay(_creds.username).Returns(false);
         
         // Act - make sure to return false - to throw exception
-        mockedRepo.InsertUser("user", "password").Returns(false);
+        _mockedRepo.InsertUser("user", "password").Returns(false);
 
         try
         {
-            registerService.Registration(creds);
+            _registerService.Registration(_creds);
 
             // if we land here --> no exception was not thrown
             Assert.Fail("Expected RegistrationException was not thrown.");
@@ -72,6 +74,6 @@ public class TestRegistrationService
         }
         
         // InsertUser() should be called one time, if every validation went well
-        mockedRepo.Received(1).InsertUser("user", "password");
+        _mockedRepo.Received(1).InsertUser("user", "password");
     }
 }

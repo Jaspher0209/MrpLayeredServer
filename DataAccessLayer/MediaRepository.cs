@@ -13,11 +13,11 @@ public class MediaRepository : IMediaRepository
     }
 
     // CREATE media - statement
-    public bool Create(Media media)
+    public bool Create(Media media, int userId)
     {
         using var conn = _dbConnection.Connect();
-        var sql = $"INSERT INTO media (title, description, media_type, release_year, genres, age_restriction) " +
-                  $"VALUES (@title, @description, @media_type, @release_year, @genres, @age_restriction)";
+        var sql = $"INSERT INTO media (title, description, media_type, release_year, genres, age_restriction, user_id) " +
+                  $"VALUES (@title, @description, @media_type, @release_year, @genres, @age_restriction, @user_id)";
         try
         {
             using var cmd = new NpgsqlCommand(sql, conn);
@@ -28,6 +28,7 @@ public class MediaRepository : IMediaRepository
             cmd.Parameters.AddWithValue("release_year", media.releaseYear);
             cmd.Parameters.AddWithValue("genres", media.genres.ToArray());
             cmd.Parameters.AddWithValue("age_restriction", media.ageRestriction);
+            cmd.Parameters.AddWithValue("user_id", userId);
 
             var affectedRows = cmd.ExecuteNonQuery();
             return affectedRows > 0;
@@ -64,8 +65,19 @@ public class MediaRepository : IMediaRepository
 
         return null;
     }
-    
 
+    public int? GetMediaByOwnerUserId(int userId)
+    {
+        using var conn = _dbConnection.Connect();
+        var sql = "SELECT * FROM media WHERE user_id = @userId";
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("userId", userId);
+        using var reader = cmd.ExecuteReader();
+        if (reader.Read())
+            return reader.GetInt32(reader.GetOrdinal("user_id"));
+        return null;
+    }
+    
     // READ entire list of media - statement
     public List<Media>? GetAllMedias()
     {

@@ -44,9 +44,9 @@ public class RatingRepository : IRatingRepository
             return null;
         }
     }
-    
+
     // Get ratings by media id
-    public List<Rating>? GetRatingsByMediaId(int mediaId)
+    public List<Rating> GetRatingsByMediaId(int mediaId)
     {
         using var conn = _dbConnection.Connect();
         string sql = "SELECT * FROM ratings WHERE media_id = @mediaId";
@@ -70,11 +70,11 @@ public class RatingRepository : IRatingRepository
                 ratingList.Add(rating);
             }
 
-            return ratingList.Count > 0 ? ratingList : null;
+            return ratingList;
         }
         catch (NpgsqlException)
         {
-            return null;
+            throw new Exception("Rating not found");
         }
     }
 
@@ -87,20 +87,22 @@ public class RatingRepository : IRatingRepository
                         VALUES (@stars, @comment, @user_id, @media_id)";
         try
         {
-            int dummy_userId = 5;
+            // HIER MANUELL USERID EINGEBEN
+            int dummyUserId = 3;
             using var cmd = new NpgsqlCommand(sql, conn);
 
             cmd.Parameters.AddWithValue("stars", rating.stars);
             cmd.Parameters.AddWithValue("comment", rating.comment);
-            cmd.Parameters.AddWithValue("user_id", dummy_userId);
+            cmd.Parameters.AddWithValue("user_id", dummyUserId);
             cmd.Parameters.AddWithValue("media_id", mediaId);
 
             cmd.ExecuteNonQuery();
         }
         // throws exception if something wrong happened or media_id doesn't exist --> would be send in path anyway
         // "user_id is saved in system anyway"
-        catch (NpgsqlException)
+        catch (NpgsqlException ex)
         {
+            Console.WriteLine($"Failed: {ex.Message}");
             return false;
         }
 

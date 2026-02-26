@@ -6,8 +6,10 @@ namespace DataAccessLayer;
 public interface IUserRepository
 {
     List<Credentials> GetAll();
-    UserProfile GetById(int id);
+    UserSession? GetToken(string token);
     Credentials? GetByUsername(string username);
+    void InsertToken(string username, int userId, string token);
+    bool DeleteToken(int userId);
     bool InsertUser(string username, string password);
-    bool GetUserByUserNameAndPassword(Credentials credentials);
+    int? GetUserByUserNameAndPassword(Credentials credentials);
 }

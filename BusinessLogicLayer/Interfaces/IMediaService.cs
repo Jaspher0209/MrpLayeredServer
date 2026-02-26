@@ -4,9 +4,9 @@ namespace BusinessLogicLayer.Interfaces;
 
 public interface IMediaService
 {
-    void NewMedia(Media media);
-    void EditMedia(Media media, int id);
-    void DeleteMedia(int id);
+    void NewMedia(Media media, int userSessionId);
+    void EditMedia(Media media, int id,  int userSessionId);
+    void DeleteMedia(int id, int userSessionId);
     Media GetSingleMedia(int id);
     List<Media>? GetAllMedias();
     void UpdateAverageMediaRating(int mediaId);

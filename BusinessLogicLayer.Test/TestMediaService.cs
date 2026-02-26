@@ -48,12 +48,12 @@ public class TestMediaService
     [Test]
     public void TestNewMedia_WhenAddingNewMedia_ThrowsException()
     {
-        _mockedMediaRepo.Create(_media).Returns(false);
+        _mockedMediaRepo.Create(_media, 1).Returns(false);
 
         // Assert
         try
         {
-            _mediaService.NewMedia(_media);
+            _mediaService.NewMedia(_media, 1);
 
             // if we land here --> no exception was not thrown
             Assert.Fail("Expected MediaException was not thrown.");
@@ -106,14 +106,18 @@ public class TestMediaService
     }
 
     [Test]
-    public void TestEditMedia_WhenEditingMedia_ThrowsException()
+    public void TestEditMedia_WhenEditingMediaFailed_ThrowsException()
     {
-        _mockedMediaRepo.Update(_media, 1).Returns(false);
+        int mediaId = 1;
+        int userSessionId = 1;
+        
+        _mockedMediaRepo.GetMediaByOwnerUserId(userSessionId).Returns(userSessionId);
+        _mockedMediaRepo.Update(_media, mediaId).Returns(false);
 
         // Assert
         try
         {
-            _mediaService.EditMedia(_media, 1);
+            _mediaService.EditMedia(_media, mediaId, userSessionId);
 
             // if we land here --> no exception was not thrown
             Assert.Fail("Expected MediaException was not thrown.");
@@ -128,12 +132,15 @@ public class TestMediaService
     [Test]
     public void TestDeleteMedia_WhenDeletingMediaFailed_ThrowsException()
     {
+        int userSessionId = 1;
+        
+        _mockedMediaRepo.GetMediaByOwnerUserId(userSessionId).Returns(userSessionId);
         _mockedMediaRepo.Delete(1).Returns(false);
+        
         // Assert
         try
         {
-            _mediaService.DeleteMedia(1);
-
+            _mediaService.DeleteMedia(1, 1);
             // if we land here --> no exception was not thrown
             Assert.Fail("Expected MediaException was not thrown.");
         }
@@ -142,6 +149,30 @@ public class TestMediaService
             // if exception is thrown --> test good
             Assert.That(true);
         }
+    }
+    
+    [Test]
+    public void TestDeleteMedia_WhenDeletingMediaUnauthorized_ThrowsException()
+    {
+        int userSessionId = 1;
+        int someElse = 2;
+        
+        _mockedMediaRepo.GetMediaByOwnerUserId(userSessionId).Returns(someElse);
+        
+        // Assert
+        try
+        {
+            _mediaService.DeleteMedia(someElse, userSessionId);
+
+            // if we land here --> no exception was not thrown
+            Assert.Fail("Expected MediaException was not thrown.");
+        }
+        catch (AuthentificationException)
+        {
+            // if exception is thrown --> test good
+            Assert.That(true);
+        }
+        _mockedMediaRepo.Received(0).Delete(1);
     }
 
     [Test]

@@ -22,9 +22,9 @@ public class MediaService : IMediaService
     }
 
     // CREATE media
-    public void NewMedia(Media media)
+    public void NewMedia(Media media, int userId)
     {
-        if (!_mediaRepository.Create(media))
+        if (!_mediaRepository.Create(media, userId))
             throw new MediaException("Failed to create media!");
     }
 
@@ -41,8 +41,12 @@ public class MediaService : IMediaService
     }
 
     // EDIT media
-    public void EditMedia(Media media, int id)
+    public void EditMedia(Media media, int id, int userSessionId)
     {
+        // Verify authenticity of logged-in user --> based on owner of media entry
+        if (_mediaRepository.GetMediaByOwnerUserId(userSessionId) != userSessionId)
+            throw new AuthentificationException("Not authorized to edit media!");
+
         if (!_mediaRepository.Update(media, id))
         {
             throw new MediaException("Media edit failed or could not find media by id!");
@@ -50,8 +54,12 @@ public class MediaService : IMediaService
     }
 
     // DELETE media
-    public void DeleteMedia(int id)
+    public void DeleteMedia(int id, int userSessionId)
     {
+        // Verify authenticity of logged-in user --> based on owner of media entry
+        if (_mediaRepository.GetMediaByOwnerUserId(userSessionId) != userSessionId)
+            throw new AuthentificationException("Not authorized to delete media!");
+
         if (!_mediaRepository.Delete(id))
             throw new MediaException("Media failed to delete or  could not find media!");
     }

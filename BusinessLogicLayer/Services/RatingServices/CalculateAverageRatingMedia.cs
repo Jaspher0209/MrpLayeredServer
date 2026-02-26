@@ -17,28 +17,38 @@ public class CalculateAverageRatingMedia : ICalculateAverageMediaRating
     }
 
     // First receive a List of rating entries
+    /*
     public List<Rating>? GetRatingsFromMediaById(int mediaId)
     {
         return _ratingRepository.GetRatingsByMediaId(mediaId);
     }
+    */
 
     // Average media rating calculation - business logic
     public float CalculateAverageMediaRating(int mediaId)
     {
-        var mediaRatingList = _ratingRepository.GetRatingsByMediaId(mediaId);
-
-        float ratingSum = 0;
-
-        if (mediaRatingList == null)
-            throw new RatingException("Media rating list is empty or does not exist");
-        
-        foreach (var rating in mediaRatingList)
+        try
         {
-            ratingSum += rating.stars;
+            var mediaRatingList = _ratingRepository.GetRatingsByMediaId(mediaId);
+            float ratingSum = 0;
+
+            if (mediaRatingList.Count > 0)
+            {
+                foreach (var rating in mediaRatingList)
+                {
+                    ratingSum += rating.stars;
+                }
+
+                int numbersOfRatingsOfSingleMedia = mediaRatingList.Count;
+
+                return ratingSum / numbersOfRatingsOfSingleMedia;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
         }
 
-        int mediaRatingCount = mediaRatingList.Count;
-
-        return ratingSum / mediaRatingCount;
+        return 0;
     }
 }

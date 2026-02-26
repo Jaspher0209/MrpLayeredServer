@@ -19,20 +19,26 @@ public class ProfileService : IProfileService
     // View a Profile
     public UserProfile? ViewProfile(int id)
     {
-        return _profileRepository.GetUserProfile(id);
+        var userProfile = _profileRepository.GetUserProfile(id);
+        if(userProfile == null)
+            throw new UserNotFoundException("Profile Not Found");
+        return userProfile;
     }
 
     // Edit profile
     public bool EditProfile(UserProfile userProfile, int id)
     {
         if(!_profileRepository.UpdateProfile(userProfile, id))
-            throw new ProfileUpdateException("Profile Not Found");
+            throw new UserNotFoundException("Profile Not Found");
         
         return true;
     }
 
     public List<Rating>? ViewRatingHistory(int id)
     {
-        return _ratingRepository.GetRatingByUserId(id);
+        var ratingHistory = _ratingRepository.GetRatingByUserId(id);
+        if(ratingHistory == null)
+            throw new RatingException("Ratings Not Found");
+        return ratingHistory;
     }
 }

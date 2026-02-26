@@ -1,8 +1,10 @@
+using System.Security.Authentication;
 using System.Text.Json;
 using ApiPresentationLayer.Http;
 using ApiPresentationLayer.Http.HttpModels;
 using BusinessLogicLayer.Exceptions;
 using BusinessLogicLayer.Interfaces;
+using BusinessLogicLayer.UserStatementManagement;
 using Models;
 using HttpMethod = ApiPresentationLayer.Http.HttpMethod;
 
@@ -11,10 +13,12 @@ namespace ApiPresentationLayer.Endpoints;
 internal class MediaEndpoint : IHttpEndpoints
 {
     private readonly IMediaService _mediaService;
+    private readonly IUserStateManager _userStateManager;
 
-    public MediaEndpoint(IMediaService mediaService)
+    public MediaEndpoint(IMediaService mediaService, IUserStateManager userStateManager)
     {
         _mediaService = mediaService;
+        _userStateManager = userStateManager;
     }
 
     // Determines whether this endpoint is responsible for the incoming request
@@ -92,7 +96,7 @@ internal class MediaEndpoint : IHttpEndpoints
                     return UpdateMedia(id, request);
 
                 if (request.Method == HttpMethod.Delete)
-                    return DeleteMedia(id);
+                    return DeleteMedia(id, request);
             }
         }
 
@@ -109,18 +113,49 @@ internal class MediaEndpoint : IHttpEndpoints
             if (request.Body == null)
                 throw new ArgumentNullException(nameof(request));
 
+            // *** AUTHENTIFICATION STARTS HERE ***
+            var tokenAuth = request.Headers.GetValueOrDefault("Authorization");
+
+            if (tokenAuth == null)
+                throw new AuthentificationException("Missing Authorization header");
+
+            var token = tokenAuth.Split(' ')[1];
+
+            var verification = _userStateManager.VerifyUserByTokenAndUserName(token);
+
+            if (verification == null || verification.Token != token)
+                throw new AuthentificationException("Authentification failed");
+
+            // *** PASSING AUTHENTIFICATION ***
+
             // Convert incoming JSON payload into domain model
             var media = JsonSerializer.Deserialize<Media>(request.Body);
             if (media == null)
                 throw new JsonException("Invalid JSON Body");
 
             // Simple insertion into DB
-            _mediaService.NewMedia(media);
+            _mediaService.NewMedia(media, verification.UserId);
 
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.Created,
                 Body = $"New Media added!"
+            };
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Unauthorized,
+                Body = $"Failed: No Token given"
+            };
+        }
+        catch (AuthentificationException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Unauthorized,
+                Body = $"Failed: {ex.Message}"
             };
         }
         catch (ArgumentNullException)
@@ -203,16 +238,48 @@ internal class MediaEndpoint : IHttpEndpoints
     }
 
     // Delete media by id
-    private HttpResponse DeleteMedia(int id)
+    private HttpResponse DeleteMedia(int id, HttpRequest request)
     {
         try
         {
-            _mediaService.DeleteMedia(id);
+            // Authentification starts here
+            var tokenAuth = request.Headers.GetValueOrDefault("Authorization");
+
+            if (tokenAuth == null)
+                throw new AuthenticationException("Missing Authorization header");
+
+            var token = tokenAuth.Split(' ')[1];
+
+            var verification = _userStateManager.VerifyUserByTokenAndUserName(token);
+
+            if (verification == null || verification.Token != token)
+                throw new AuthentificationException("Authentification failed");
+
+            // *** PASSING AUTHENTIFICATION ***
+
+            _mediaService.DeleteMedia(id, verification.UserId);
 
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.Ok,
                 Body = "Media deleted successfully"
+            };
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Unauthorized,
+                Body = $"Failed: No Token given"
+            };
+        }
+
+        catch (AuthentificationException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Unauthorized,
+                Body = $"Failed: {ex.Message}"
             };
         }
         catch (MediaException ex)
@@ -230,22 +297,52 @@ internal class MediaEndpoint : IHttpEndpoints
     {
         try
         {
+            // Authentification starts here
+            var tokenAuth = request.Headers.GetValueOrDefault("Authorization");
+
+            if (tokenAuth == null)
+                throw new AuthentificationException("Missing Authorization header");
+
+            var token = tokenAuth.Split(' ')[1];
+
+            var verification = _userStateManager.VerifyUserByTokenAndUserName(token);
+
+            if (verification == null || verification.Token != token)
+                throw new AuthentificationException("Authentification failed");
+
+            // *** PASSING AUTHENTIFICATION ***
+
             // Reject request if no payload was provided
             if (request.Body == null)
                 throw new ArgumentNullException(nameof(request));
-
 
             // Convert incoming JSON payload into domain model
             var media = JsonSerializer.Deserialize<Media>(request.Body);
             if (media == null)
                 throw new JsonException("Invalid JSON Body");
 
-            _mediaService.EditMedia(media, id);
+            _mediaService.EditMedia(media, id, verification.UserId);
 
             return new HttpResponse
             {
                 StatusCode = HttpStatusCode.Ok,
                 Body = "Media updated successfully"
+            };
+        }
+        catch (IndexOutOfRangeException)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Unauthorized,
+                Body = $"Failed: No Token given"
+            };
+        }
+        catch (AuthentificationException ex)
+        {
+            return new HttpResponse
+            {
+                StatusCode = HttpStatusCode.Unauthorized,
+                Body = $"Failed: {ex.Message}"
             };
         }
         catch (ArgumentNullException)
@@ -280,7 +377,7 @@ internal class MediaEndpoint : IHttpEndpoints
         try
         {
             var title = request.QueryParams.GetValueOrDefault("title");
-            
+
             var list = _mediaService.GetMediasByTitle(title!);
 
             var json = JsonSerializer.Serialize(list);
@@ -314,12 +411,16 @@ internal class MediaEndpoint : IHttpEndpoints
         try
         {
             var genre = request.QueryParams.GetValueOrDefault("genre");
-            
+
             var mediaType = request.QueryParams.GetValueOrDefault("mediaType");
 
-            int? releaseYear = int.TryParse(request.QueryParams.GetValueOrDefault("releaseYear"), out var year) ? year : null;
+            int? releaseYear = int.TryParse(request.QueryParams.GetValueOrDefault("releaseYear"), out var year)
+                ? year
+                : null;
 
-            int? ageRestriction = int.TryParse(request.QueryParams.GetValueOrDefault("ageRestriction"), out var age) ? age : null;
+            int? ageRestriction = int.TryParse(request.QueryParams.GetValueOrDefault("ageRestriction"), out var age)
+                ? age
+                : null;
 
             int? rating = int.TryParse(request.QueryParams.GetValueOrDefault("rating"), out var r) ? r : null;
 
@@ -340,7 +441,8 @@ internal class MediaEndpoint : IHttpEndpoints
                 StatusCode = HttpStatusCode.BadRequest,
                 Body = ex.Message
             };
-        } catch (FilterMediaException ex)
+        }
+        catch (FilterMediaException ex)
         {
             return new HttpResponse
             {

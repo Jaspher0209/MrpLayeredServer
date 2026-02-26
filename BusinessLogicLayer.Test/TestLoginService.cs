@@ -11,37 +11,43 @@ namespace BusinessLogicLayer.Test;
 public class TestLoginService
 {
     // mocks 
-    IUserRepository mockedRepo;
-    IValidateData mockedValidator;
-    ITokenGenerator mockedTokenGenerator;
+    IUserRepository _mockedRepo;
+    IValidateData _mockedValidator;
+    ITokenGenerator _mockedTokenGenerator;
 
     // no mocks
-    LoginService loginService;
-    private Credentials creds;
+    LoginService _loginService;
+    private Credentials _creds;
 
     // Arrange
     [SetUp]
     public void SetUp()
     {
-        mockedRepo = Substitute.For<IUserRepository>();
-        mockedValidator = Substitute.For<IValidateData>();
-        mockedTokenGenerator = Substitute.For<ITokenGenerator>();
+        _mockedRepo = Substitute.For<IUserRepository>();
+        _mockedValidator = Substitute.For<IValidateData>();
+        _mockedTokenGenerator = Substitute.For<ITokenGenerator>();
 
-        loginService = new LoginService(mockedValidator, mockedRepo, mockedTokenGenerator);
-        creds = new Credentials { username = "user", password = "password" };
+        _loginService = new LoginService(_mockedValidator, _mockedRepo, _mockedTokenGenerator);
+        _creds = new Credentials { username = "user", password = "password" };
     }
 
     // Act
     [Test]
     public void TestLogin_WhenUserCannotVerifyCredential_ThrowsException()
     {
+        int userId = 99;
+        string token = "abcd-efgh-1234-5678";
+        
+        _mockedValidator.UsernameIsNotOkay(_creds.username).Returns(false);
+        _mockedValidator.PasswordIsNotOkay(_creds.username).Returns(false);
+        
         // Prepare statement, to verify if creds are not correct, login should fail and throw exception
-        mockedRepo.GetUserByUserNameAndPassword(creds).Returns(false);
+        _mockedRepo.GetUserByUserNameAndPassword(_creds).Returns((int?)null);
 
         // Assert
         try
         {
-            loginService.Login(creds);
+            _loginService.Login(_creds);
 
             // if we land here --> no exception was not thrown
             Assert.Fail("Expected ValidationException was not thrown.");
@@ -53,6 +59,39 @@ public class TestLoginService
         }
         
         // Should not invoke method and generate token --> received nothing
-        mockedTokenGenerator.Received(0).GenerateToken();
+        _mockedTokenGenerator.Received(0).GenerateToken();
+        _mockedRepo.Received(0).InsertToken(_creds.username, userId, token);
+    }
+    
+    // Act
+    [Test]
+    public void TestLogin_WhenValidationFailsCredential_ThrowsException()
+    {
+        int userId = 99;
+        string token = "abcd-efgh-1234-5678";
+        
+        _mockedValidator.UsernameIsNotOkay(_creds.username).Returns(true);
+        _mockedValidator.PasswordIsNotOkay(_creds.username).Returns(true);
+        
+        _mockedRepo.GetUserByUserNameAndPassword(_creds).Returns((int?)null);
+
+        // Assert
+        try
+        {
+            _loginService.Login(_creds);
+
+            // if we land here --> no exception was not thrown
+            Assert.Fail("Expected ValidationException was not thrown.");
+        }
+        catch (ValidationException)
+        {
+            // if exception is thrown --> test good
+            Assert.That(true);
+        }
+        
+        // Should not invoke method and generate token --> received nothing
+        _mockedRepo.Received(0).GetUserByUserNameAndPassword(_creds);
+        _mockedTokenGenerator.Received(0).GenerateToken();
+        _mockedRepo.Received(0).InsertToken(_creds.username, userId, token);
     }
 }

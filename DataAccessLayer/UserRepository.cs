@@ -38,9 +38,25 @@ public class UserRepository : IUserRepository
         return result;
     }
 
-    public UserProfile GetById(int id)
+    // Verify token
+    public UserSession? GetToken(string token)
     {
-        throw new NotImplementedException();
+        using var conn = _dbConn.Connect();
+        var sql = "SELECT * FROM auth WHERE token = @token";
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("token", token);
+        using var reader = cmd.ExecuteReader();
+        
+        if (!reader.Read())
+            return null;
+        
+        var userSession = new UserSession(
+            reader.GetInt32(3),
+            reader.GetString(1),
+            reader.GetString(2)
+        );
+        
+        return userSession;
     }
 
     // Fetch single user by username
@@ -69,7 +85,7 @@ public class UserRepository : IUserRepository
     }
 
     // Login Database Logic - INCOMPLETE
-    public bool GetUserByUserNameAndPassword(Credentials credentials)
+    public int? GetUserByUserNameAndPassword(Credentials credentials)
     {
         //var nameDoesNotExist = GetAll().Any(
         //    user => user.username == credentials.username && user.password == credentials.password);
@@ -77,7 +93,7 @@ public class UserRepository : IUserRepository
 
         using var conn = _dbConn.Connect();
 
-        var sql = "SELECT 1 FROM users WHERE username = @username AND password_hash = @password";
+        var sql = "SELECT id FROM users WHERE username = @username AND password_hash = @password";
 
         using var cmd = new NpgsqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("username", credentials.username);
@@ -85,8 +101,41 @@ public class UserRepository : IUserRepository
 
         using var reader = cmd.ExecuteReader();
 
-        // true if dataset exist
-        return reader.Read();
+        if (!reader.Read())
+            return null;
+
+        int idOrdinal = reader.GetOrdinal("id");
+        int userId = reader.GetInt32(idOrdinal);
+
+        return userId;
+    }
+    
+    // After authentification save token
+    public void InsertToken(string username, int userId, string token)
+    {
+        using var conn = _dbConn.Connect();
+
+        var sql = "INSERT INTO auth (username, user_id, token) VALUES (@username, @userId, @token)";
+
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("username", username);
+        cmd.Parameters.AddWithValue("userId", userId);
+        cmd.Parameters.AddWithValue("token", token);
+
+        cmd.ExecuteNonQuery();
+    }
+
+    public bool DeleteToken(int id)
+    {
+        using var conn = _dbConn.Connect();
+        var sql = "DELETE FROM auth WHERE user_id = @user_id";
+
+        using var cmd = new NpgsqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("user_id", id);
+
+        var affectedRows = cmd.ExecuteNonQuery();
+
+        return affectedRows > 0;
     }
 
     // Add credentials in database table 'users' (Registration)

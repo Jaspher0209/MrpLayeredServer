@@ -20,10 +20,11 @@ public class RatingService : IRatingService
     public bool CreateRating(Rating rating,  int mediaId)
     {
         bool ratingAdded = _ratingRepository.AddRating(rating, mediaId);
-        _mediaService.UpdateAverageMediaRating(mediaId);        
         
         if (!ratingAdded)
             throw new RatingException("Rating already exist or Media does not exit!");
+        
+        _mediaService.UpdateAverageMediaRating(mediaId);        
         return true;
     }
 
